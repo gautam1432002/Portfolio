@@ -1,0 +1,238 @@
+@import "tailwindcss";
+
+:root {
+  --surface-light: #F4F4F1;
+  --surface-light-elevated: #FFFFFF;
+  --ink-light: #0B0B0E;
+  --ink-light-muted: #52525B;
+  --border-light: rgba(11, 11, 14, 0.12);
+
+  --surface-dark: #0B0B0E;
+  --surface-dark-elevated: #141419;
+  --ink-dark: #F7F7F5;
+  --ink-dark-muted: #A1A1AA;
+  --border-dark: rgba(247, 247, 245, 0.12);
+
+  --accent-indigo: #6366F1;
+  --accent-indigo-soft: rgba(99, 102, 241, 0.16);
+  --accent-emerald: #10B981;
+
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--surface-light);
+    color: var(--ink-light);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    overflow-x: hidden;
+    background-color: var(--surface-light);
+    color: var(--ink-light);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.03em;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0B0B0E;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.45);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.8);
+}
+
+/* Dual-label vertical kinetic roll button */
+.btn-roll {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  line-height: 1.15;
+}
+
+.btn-roll-track {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.btn-roll-item {
+  display: block;
+  white-space: nowrap;
+}
+
+.btn-roll-clone {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+}
+
+.group:hover .btn-roll-track,
+.btn-roll:hover .btn-roll-track {
+  transform: translateY(-100%);
+}
+
+/* Gentle levitation bob for FLIP Profile Spotlight */
+@keyframes spotlight-bob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-spotlight-bob {
+  animation: spotlight-bob 4.4s ease-in-out infinite;
+}
+
+/* Docking pulse when FLIP returns to header */
+@keyframes dock-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.65);
+    transform: scale(1.08);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(99, 102, 241, 0);
+    transform: scale(0.98);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(99, 102, 241, 0);
+    transform: scale(1);
+  }
+}
+
+.animate-dock-pulse {
+  animation: dock-pulse 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Infinite kinetic marquee */
+@keyframes marquee-scroll-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes marquee-scroll-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.marquee-track-left {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll-left 34s linear infinite;
+}
+
+.marquee-track-right {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll-right 38s linear infinite;
+}
+
+.marquee-wrap:hover .marquee-track-left,
+.marquee-wrap:hover .marquee-track-right {
+  animation-play-state: paused;
+}
+
+/* Subtle Swiss editorial grid pattern */
+.bg-swiss-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(11, 11, 14, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 11, 14, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.bg-swiss-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(247, 247, 245, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(247, 247, 245, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Respect reduced motion where requested */
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track-left,
+  .marquee-track-right,
+  .animate-spotlight-bob {
+    animation: none !important;
+  }
+}
+
+/* ATS Resume clean print rules */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm 14mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0b0b0e !important;
+  }
+
+  body > #root > :not(.resume-print-portal) {
+    display: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .resume-print-portal {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .resume-print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #0b0b0e !important;
+  }
+}
