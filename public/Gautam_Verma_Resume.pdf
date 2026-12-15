@@ -9,99 +9,102 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 3138 >>
+<< /Length 3383 >>
 stream
 BT
-/F2 18 Tf
-1 0 0 1 48 785.0 Tm
+/F2 17 Tf
+1 0 0 1 46 790.0 Tm
 (GAUTAM VERMA) Tj
-/F2 11 Tf
-1 0 0 1 48 763.0 Tm
+/F2 10.5 Tf
+1 0 0 1 46 770.0 Tm
 (Software Engineer | Full-Stack Developer) Tj
-/F1 9.5 Tf
-1 0 0 1 48 748.0 Tm
-(Indore, India  |  gautam.verma.dev@gmail.com  |  github.com/gautam1432002) Tj
-/F2 11 Tf
-1 0 0 1 48 730.0 Tm
-(SUMMARY) Tj
-/F1 9.5 Tf
-1 0 0 1 48 716.0 Tm
-(Software Engineering Graduate passionate about building scalable web applications, backend systems,) Tj
-/F1 9.5 Tf
-1 0 0 1 48 704.0 Tm
-(and AI-powered solutions. Core stack: Java, Spring Boot, Python, Django, React, PostgreSQL, MySQL.) Tj
-/F2 11 Tf
-1 0 0 1 48 687.0 Tm
+/F1 8.8 Tf
+1 0 0 1 46 756.0 Tm
+(Indore, MP, India  |  vermagautam637@gmail.com  |  github.com/gautam1432002  |  linkedin.com/in/gautamverma114) Tj
+/F2 10.5 Tf
+1 0 0 1 46 740.0 Tm
+(PROFESSIONAL SUMMARY) Tj
+/F1 9 Tf
+1 0 0 1 46 727.0 Tm
+(Software Engineering Graduate \(B.Tech CSE, 2026, CGPA 7.51/10\) passionate about building scalable web) Tj
+/F1 9 Tf
+1 0 0 1 46 716.0 Tm
+(applications, backend systems, REST APIs, and AI-powered solutions using Java, Spring Boot, Python, Django & React.) Tj
+/F2 10.5 Tf
+1 0 0 1 46 701.0 Tm
 (EDUCATION) Tj
-/F2 9.5 Tf
-1 0 0 1 48 673.0 Tm
-(B.Tech in Computer Science & Engineering — Swami Vivekanand College of Engineering \(SVCE\), Indore) Tj
-/F1 9.5 Tf
-1 0 0 1 48 661.0 Tm
-(Graduated 2026  |  CGPA: 7.51  |  Placement Coordinator) Tj
-/F2 11 Tf
-1 0 0 1 48 644.0 Tm
+/F2 9 Tf
+1 0 0 1 46 688.0 Tm
+(B.Tech — Computer Science & Engineering | Swami Vivekanand College of Engineering \(SVCE\), Indore \(RGPV\)) Tj
+/F1 9 Tf
+1 0 0 1 46 677.0 Tm
+(Graduation: 2026  |  CGPA: 7.51 / 10) Tj
+/F2 10.5 Tf
+1 0 0 1 46 662.0 Tm
 (EXPERIENCE & LEADERSHIP) Tj
-/F2 9.5 Tf
-1 0 0 1 48 630.0 Tm
-(Backend Developer Intern — Systemic Altruism \(Java, JDBC, MySQL REST APIs\)) Tj
-/F1 9 Tf
-1 0 0 1 48 618.0 Tm
-(- Built structured REST API handlers in Java backed by JDBC connection management and MySQL queries.) Tj
-/F1 9 Tf
-1 0 0 1 48 607.0 Tm
-(- Optimized relational table indexing and request validation for consistent API response performance.) Tj
-/F2 9.5 Tf
-1 0 0 1 48 593.0 Tm
-(Java Web Developer Intern — OctaNet Software Services \(Java, HTML5, CSS3\)) Tj
-/F1 9 Tf
-1 0 0 1 48 581.0 Tm
-(- Developed responsive web modules using semantic HTML5/CSS3 paired with OOP Java workflows.) Tj
-/F2 9.5 Tf
-1 0 0 1 48 567.0 Tm
-(Placement Coordinator — SVCE Indore) Tj
-/F1 9 Tf
-1 0 0 1 48 555.0 Tm
-(- Coordinated campus recruitment drives, student-industry coordination, and technical events.) Tj
-/F2 11 Tf
-1 0 0 1 48 538.0 Tm
+/F2 9 Tf
+1 0 0 1 46 649.0 Tm
+(Placement Coordinator — SVCE Indore \(2025 - 2026\)) Tj
+/F1 8.8 Tf
+1 0 0 1 46 638.0 Tm
+(- Coordinated campus placement drives, bridged students and recruiters, organized technical events.) Tj
+/F2 9 Tf
+1 0 0 1 46 626.0 Tm
+(Backend Developer Intern — Systemic Altruism \(Jan 2025 - May 2025\)) Tj
+/F1 8.8 Tf
+1 0 0 1 46 615.0 Tm
+(- Built and maintained production RESTful APIs with Java, JDBC, and MySQL with reliable schema access.) Tj
+/F2 9 Tf
+1 0 0 1 46 603.0 Tm
+(Java Web Developer Intern — OctaNet Software Services \(Oct 2023 - Nov 2023\)) Tj
+/F1 8.8 Tf
+1 0 0 1 46 592.0 Tm
+(- Developed server-side web modules and responsive interfaces using Core Java, HTML5, and CSS3.) Tj
+/F2 10.5 Tf
+1 0 0 1 46 577.0 Tm
 (FEATURED PROJECTS) Tj
-/F2 9.5 Tf
-1 0 0 1 48 524.0 Tm
+/F2 9 Tf
+1 0 0 1 46 564.0 Tm
 (TAARUNYAM 2026 \(React, Django, DRF, PostgreSQL, QR Verification\)) Tj
-/F1 9 Tf
-1 0 0 1 48 512.0 Tm
-(- Full-stack event management platform with admin dashboard, registration, PDF certificates & QR verification.) Tj
-/F2 9.5 Tf
-1 0 0 1 48 499.0 Tm
-(TaskFlow \(React, Django REST Framework, PostgreSQL\)) Tj
-/F1 9 Tf
-1 0 0 1 48 487.0 Tm
-(- Student productivity and task management SPA featuring completion velocity & progress analytics.) Tj
-/F2 9.5 Tf
-1 0 0 1 48 474.0 Tm
-(SentinelAI \(Python, AI/Deepfake Detection, React\)) Tj
-/F1 9 Tf
-1 0 0 1 48 462.0 Tm
-(- Hackathon project for manipulated synthetic media detection and digital content verification.) Tj
-/F2 9.5 Tf
-1 0 0 1 48 449.0 Tm
-(Event Management Application \(Java, JSP, Servlets, JDBC, MySQL\)) Tj
-/F1 9 Tf
-1 0 0 1 48 437.0 Tm
-(- Structured MVC Java web application with parameterized JDBC connectivity and relational schema.) Tj
-/F2 11 Tf
-1 0 0 1 48 420.0 Tm
-(ACHIEVEMENTS & SKILLS) Tj
-/F1 9 Tf
-1 0 0 1 48 406.0 Tm
-(- 150+ Java & DSA problems solved on GeeksforGeeks; 30+ MySQL problems solved on HackerRank.) Tj
-/F1 9 Tf
-1 0 0 1 48 394.0 Tm
-(- Hackathon Winner & Finalist across AI/Cybersecurity & Full-Stack Web Development sprints.) Tj
-/F1 9 Tf
-1 0 0 1 48 382.0 Tm
-(- Stack: Java, Spring Boot, Python, Django, DRF, React, JavaScript, PostgreSQL, MySQL, Three.js, Git.) Tj
+/F1 8.8 Tf
+1 0 0 1 46 553.0 Tm
+(- Admin dashboard, event registration, automated PDF certificate generation, and QR pass verification.) Tj
+/F2 9 Tf
+1 0 0 1 46 541.0 Tm
+(TaskFlow \(React, Django REST Framework, PostgreSQL, Google OAuth\)) Tj
+/F1 8.8 Tf
+1 0 0 1 46 530.0 Tm
+(- Student productivity platform with task pipelines, Google OAuth, and deadline progress analytics.) Tj
+/F2 9 Tf
+1 0 0 1 46 518.0 Tm
+(SentinelAI \(Python, AI/ML, Flask, React\) — 1st Place Snowhack 2026) Tj
+/F1 8.8 Tf
+1 0 0 1 46 507.0 Tm
+(- Hackathon-winning deepfake & manipulated media authenticity detection system.) Tj
+/F2 9 Tf
+1 0 0 1 46 495.0 Tm
+(Event Management App \(Java, JSP, Servlets, JDBC, MySQL\)) Tj
+/F1 8.8 Tf
+1 0 0 1 46 484.0 Tm
+(- Enterprise MVC Java web app with role-based scheduling and parameterized MySQL persistence.) Tj
+/F2 9 Tf
+1 0 0 1 46 472.0 Tm
+(PhishGuard \(React, Vite, Flask, AI\) & Nexus Dashboard \(Flutter, REST APIs, NASA/ISS\)) Tj
+/F1 8.8 Tf
+1 0 0 1 46 461.0 Tm
+(- Multi-vector threat scanner \(URLs/emails/media\) and live NASA APOD, ISS & Open-Meteo AQI dashboard.) Tj
+/F2 10.5 Tf
+1 0 0 1 46 446.0 Tm
+(ACHIEVEMENTS & TECHNICAL SKILLS) Tj
+/F1 8.8 Tf
+1 0 0 1 46 433.0 Tm
+(- 1st Place Snowhack 2026 Regional Hackathon | 1st Place Athena Tech Event \(Web Development\).) Tj
+/F1 8.8 Tf
+1 0 0 1 46 422.0 Tm
+(- 150+ GeeksforGeeks Java DSA problems | 30+ HackerRank MySQL problems | AWS DevOps Basics.) Tj
+/F1 8.8 Tf
+1 0 0 1 46 411.0 Tm
+(- Languages/Stack: Java, Python, JavaScript, SQL, Spring Boot, Django, DRF, React, Vite, Tailwind, MySQL, PostgreSQL.) Tj
 ET
 endstream
 endobj
@@ -118,10 +121,10 @@ xref
 0000000058 00000 n 
 0000000115 00000 n 
 0000000251 00000 n 
-0000003441 00000 n 
-0000003511 00000 n 
+0000003686 00000 n 
+0000003756 00000 n 
 trailer
 << /Size 7 /Root 1 0 R >>
 startxref
-3586
+3831
 %%EOF

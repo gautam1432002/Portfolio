@@ -1,28 +1,27 @@
 import * as THREE from 'three';
 
 /**
- * Generates a high-DPI HTML5 Canvas editorial project texture for Three.js stages.
- * Also supports drawing directly onto an arbitrary 2D fallback canvas if WebGL context is lost.
+ * Procedural High-DPI UI Canvas Renderer for Three.js stages, Case Study Drawer, and 2D fallbacks.
+ * Renders window chrome, accent radial glow, architectural grid, and specialized UI panels
+ * (Radar/Security Verification for SentinelAI/PhishGuard; KPI cards + throughput bars for others).
  */
-export function drawProjectCardOnCanvas(canvas, project, width = 1024, height = 640) {
+export function drawProjectCardOnCanvas(canvas, project, width = 960, height = 600) {
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx || !project) return;
 
-  const accent = project.accent || '#6366F1';
-  const secondary = project.secondaryAccent || '#10B981';
+  const accent = project.accent || '#5B6BFF';
 
-  // Deep obsidian editorial background
-  const grad = ctx.createLinearGradient(0, 0, width, height);
-  grad.addColorStop(0, '#0B0B0E');
-  grad.addColorStop(0.55, '#12131B');
-  grad.addColorStop(1, '#09090D');
-  ctx.fillStyle = grad;
+  // Dark Obsidian Backdrop
+  const bg = ctx.createLinearGradient(0, 0, width, height);
+  bg.addColorStop(0, '#0E0F16');
+  bg.addColorStop(1, '#151828');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Ambient glow orb
-  const glow = ctx.createRadialGradient(
+  // Soft Radial Accent Glow
+  const rad = ctx.createRadialGradient(
     width * 0.78,
     height * 0.25,
     10,
@@ -30,134 +29,158 @@ export function drawProjectCardOnCanvas(canvas, project, width = 1024, height = 
     height * 0.25,
     width * 0.55
   );
-  glow.addColorStop(0, `${accent}44`);
-  glow.addColorStop(0.5, `${secondary}18`);
-  glow.addColorStop(1, 'rgba(11,11,14,0)');
-  ctx.fillStyle = glow;
+  rad.addColorStop(0, `${accent}50`);
+  rad.addColorStop(1, 'transparent');
+  ctx.fillStyle = rad;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle architectural grid
-  ctx.strokeStyle = 'rgba(247, 247, 245, 0.055)';
+  // Subtle Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.045)';
   ctx.lineWidth = 1;
-  const step = Math.round(width / 16);
-  for (let x = step; x < width; x += step) {
+  const step = Math.round(width / 20);
+  for (let x = 0; x < width; x += step) {
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, height);
     ctx.stroke();
   }
-  for (let y = step; y < height; y += step) {
+  for (let y = 0; y < height; y += step) {
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
     ctx.stroke();
   }
 
-  // Outer editorial border
-  const pad = Math.round(width * 0.045);
-  ctx.strokeStyle = 'rgba(247, 247, 245, 0.16)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
+  // Window Chrome
+  const chromeH = Math.round(height * 0.086);
+  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  ctx.fillRect(0, 0, width, chromeH);
 
-  // Top metadata bar
+  ['#EF4444', '#F59E0B', '#10B981'].forEach((col, i) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(30 + i * 20, chromeH / 2, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.fillStyle = 'rgba(255,255,255,0.68)';
+  ctx.font = `600 ${Math.round(width * 0.0156)}px "JetBrains Mono", monospace`;
+  ctx.fillText(`gautam.dev / ${project.id}`, 108, chromeH * 0.6);
+
   ctx.fillStyle = accent;
-  ctx.fillRect(pad + 24, pad + 26, 10, 10);
-
-  ctx.fillStyle = 'rgba(247, 247, 245, 0.78)';
-  ctx.font = `600 ${Math.round(width * 0.017)}px "JetBrains Mono", monospace`;
-  ctx.fillText(
-    `${project.index || '01'} // ${(project.category || 'SYSTEM').toUpperCase()}`,
-    pad + 46,
-    pad + 35
-  );
-
   ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(247, 247, 245, 0.52)';
-  ctx.fillText(project.year || '2026', width - pad - 24, pad + 35);
+  ctx.fillText(
+    `${project.num || '01'} · ${(project.category || 'SYSTEM').toUpperCase()}`,
+    width - 28,
+    chromeH * 0.6
+  );
   ctx.textAlign = 'left';
 
-  // Abstract system schematic bars in top-right
-  const nodeStartX = width * 0.56;
-  const nodeY = pad + 88;
-  const arch = (project.architecture || []).slice(0, 4);
-  arch.forEach((node, idx) => {
-    const ny = nodeY + idx * (height * 0.092);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-    ctx.fillRect(nodeStartX, ny, width - pad - 24 - nodeStartX, height * 0.068);
-    ctx.strokeStyle = idx === 0 ? accent : 'rgba(247,247,245,0.12)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(nodeStartX, ny, width - pad - 24 - nodeStartX, height * 0.068);
+  // Title & Subtitle
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `700 ${Math.round(width * 0.05)}px "Space Grotesk", sans-serif`;
+  ctx.fillText(project.title, 42, height * 0.223);
 
-    ctx.fillStyle = accent;
-    ctx.font = `600 ${Math.round(width * 0.014)}px "JetBrains Mono", monospace`;
-    ctx.fillText(node.step, nodeStartX + 14, ny + height * 0.042);
+  ctx.fillStyle = '#A1A1AA';
+  ctx.font = `500 ${Math.round(width * 0.021)}px "Inter", sans-serif`;
+  ctx.fillText(project.subtitle || '', 42, height * 0.28);
 
-    ctx.fillStyle = '#F7F7F5';
-    ctx.font = `600 ${Math.round(width * 0.016)}px "Inter", sans-serif`;
-    ctx.fillText(node.label, nodeStartX + 46, ny + height * 0.042);
-  });
+  // Modular UI Blocks
+  if (project.uiStyle === 'sentinel' || project.uiStyle === 'phishguard') {
+    const cx = width * 0.24;
+    const cy = height * 0.625;
+    [116, 82, 48].forEach((r, idx) => {
+      const scaledR = r * (width / 960);
+      ctx.strokeStyle = idx === 0 ? `${accent}66` : accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, scaledR, 0, Math.PI * 2);
+      ctx.stroke();
+    });
 
-  // Hero Project Title (left column)
-  ctx.fillStyle = '#F7F7F5';
-  const titleSize = Math.round(width * 0.058);
-  ctx.font = `700 ${titleSize}px "Space Grotesk", sans-serif`;
-  const words = (project.title || 'Project').split(' ');
-  let line = '';
-  let ty = height * 0.42;
-  const maxLeftWidth = width * 0.46;
+    ctx.fillStyle = '#34D399';
+    ctx.font = `700 ${Math.round(width * 0.0166)}px "JetBrains Mono", monospace`;
+    ctx.fillText('VERIFICATION ACTIVE · 98.4%', width * 0.088, height * 0.876);
 
-  words.forEach((word) => {
-    const test = line ? `${line} ${word}` : word;
-    if (ctx.measureText(test).width > maxLeftWidth && line) {
-      ctx.fillText(line, pad + 24, ty);
-      line = word;
-      ty += titleSize * 1.08;
-    } else {
-      line = test;
-    }
-  });
-  if (line) {
-    ctx.fillText(line, pad + 24, ty);
+    const metrics = [
+      'Frame Authenticity',
+      'Payload Entropy',
+      'Metadata Integrity',
+      'Threat Confidence',
+    ];
+    metrics.forEach((m, i) => {
+      const y = height * 0.44 + i * (height * 0.11);
+      const pct = [0.92, 0.76, 0.88, 0.95][i];
+      const barX = width * 0.448;
+      const barW = width * 0.49;
+      ctx.fillStyle = '#E4E4EC';
+      ctx.font = `500 ${Math.round(width * 0.0166)}px "Inter", sans-serif`;
+      ctx.fillText(m, barX, y);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fillRect(barX, y + 12, barW, 12);
+      ctx.fillStyle = accent;
+      ctx.fillRect(barX, y + 12, barW * pct, 12);
+    });
+  } else {
+    const kpis = [
+      { k: 'ARCHITECTURE', v: project.stack?.[0] || 'Full-Stack' },
+      { k: 'CORE ENGINE', v: project.stack?.[1] || 'REST API' },
+      { k: 'STATUS', v: 'PRODUCTION' },
+    ];
+    const cardW = width * 0.287;
+    const cardGap = width * 0.021;
+    const startX = width * 0.044;
+    const kpiY = height * 0.35;
+    const kpiH = height * 0.183;
+
+    kpis.forEach((k, i) => {
+      const x = startX + i * (cardW + cardGap);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fillRect(x, kpiY, cardW, kpiH);
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.strokeRect(x, kpiY, cardW, kpiH);
+      ctx.fillStyle = '#A1A1AA';
+      ctx.font = `600 ${Math.round(width * 0.0135)}px "JetBrains Mono", monospace`;
+      ctx.fillText(k.k, x + 20, kpiY + 34);
+      ctx.fillStyle = i === 2 ? '#34D399' : '#FFFFFF';
+      ctx.font = `700 ${Math.round(width * 0.027)}px "Space Grotesk", sans-serif`;
+      ctx.fillText(k.v, x + 20, kpiY + 82);
+    });
+
+    // Throughput Chart Container
+    const chartY = height * 0.58;
+    const chartW = width * 0.904;
+    const chartH = height * 0.33;
+    ctx.fillStyle = 'rgba(255,255,255,0.035)';
+    ctx.fillRect(startX, chartY, chartW, chartH);
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.strokeRect(startX, chartY, chartW, chartH);
+
+    const heights = [62, 94, 122, 88, 138, 116, 148, 108, 132, 98, 140, 118];
+    const barGap = (chartW - 60) / heights.length;
+    heights.forEach((bh, i) => {
+      const scaledH = bh * (height / 600);
+      ctx.fillStyle = i % 2 === 0 ? accent : '#22D3EE';
+      ctx.fillRect(
+        startX + 30 + i * barGap,
+        chartY + chartH - 26 - scaledH,
+        Math.max(12, barGap * 0.56),
+        scaledH
+      );
+    });
   }
 
-  // Subtitle
-  ctx.fillStyle = 'rgba(247, 247, 245, 0.72)';
-  ctx.font = `400 ${Math.round(width * 0.02)}px "Inter", sans-serif`;
-  ctx.fillText(project.subtitle || '', pad + 24, ty + titleSize * 0.65);
-
-  // Bottom stack pills
-  const stack = (project.stack || []).slice(0, 5);
-  let px = pad + 24;
-  const py = height - pad - 54;
-  ctx.font = `500 ${Math.round(width * 0.014)}px "JetBrains Mono", monospace`;
-
-  stack.forEach((tech) => {
-    const label = tech.toUpperCase();
-    const tw = ctx.measureText(label).width + 22;
-    if (px + tw > width - pad - 24) return;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-    ctx.fillRect(px, py, tw, 30);
-    ctx.strokeStyle = 'rgba(247, 247, 245, 0.18)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(px, py, tw, 30);
-
-    ctx.fillStyle = '#F7F7F5';
-    ctx.fillText(label, px + 11, py + 19);
-    px += tw + 10;
-  });
-
-  // Accent corner marker
-  ctx.fillStyle = secondary;
-  ctx.fillRect(pad, height - pad - 4, 84, 4);
+  // Bottom accent strip
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, height - 6, width, 6);
 }
 
 /**
  * Creates a Three.js CanvasTexture from a project object.
- * If project.screenshotUrl is set, asynchronously swaps texture once loaded.
  */
 export function createProjectTexture(project, onLoaded) {
   const canvas = document.createElement('canvas');
-  drawProjectCardOnCanvas(canvas, project, 1024, 640);
+  drawProjectCardOnCanvas(canvas, project, 960, 600);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;

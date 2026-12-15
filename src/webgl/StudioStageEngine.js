@@ -3,17 +3,18 @@ import { BaseStageEngine } from './BaseStageEngine';
 import { createProjectTexture, drawProjectCardOnCanvas } from '../utils/canvasTextures';
 
 export const ASPECT_PRESETS = {
-  '16:9': { w: 3.84, h: 2.16 },
-  '4:5': { w: 2.32, h: 2.9 },
-  '1:1': { w: 2.7, h: 2.7 },
-  '9:16': { w: 1.76, h: 3.12 },
+  '16:9': { ratio: 16 / 9, label: '16:9 Desktop' },
+  '4:5': { ratio: 4 / 5, label: '4:5 Editorial' },
+  '1:1': { ratio: 1, label: '1:1 Square' },
+  '9:16': { ratio: 9 / 16, label: '9:16 Mobile' },
 };
 
 /**
  * Interactive 3-Column Project Studio WebGL Engine
  * Features:
+ * - Metallic 3D Device Chassis + Accent Glow Rim + Dynamic PointLight
  * - Drag-to-orbit inertia inspection
- * - Smooth aspect-ratio morphing (16:9, 4:5, 1:1, 9:16)
+ * - Responsive aspect-ratio camera framing (16:9, 4:5, 1:1, 9:16)
  * - Two-pass GLSL shaders (clean, flutedGlass, blueprint, hologram)
  * - Custom FileReader image texture preview swap
  * - PNG snapshot export & 4s WebM MediaRecorder capture
@@ -29,73 +30,78 @@ export class StudioStageEngine extends BaseStageEngine {
     this.project = project;
     this.aspectRatio = options.initialAspect || '16:9';
     this.customTexture = null;
-    this.projectTexture = null;
+    this.texCache = new Map();
 
-    this.showcaseGroup = null;
-    this.cardMesh = null;
-    this.frameMesh = null;
-    this.backGrid = null;
+    this.devGroup = null;
+    this.screenMesh = null;
+    this.rimMat = null;
+    this.glowLight = null;
 
     this.isDragging = false;
     this.lastPointer = { x: 0, y: 0 };
     this.orbit = { x: 0.08, y: -0.18 };
     this.targetOrbit = { x: 0.08, y: -0.18 };
-    this.currentDim = { ...ASPECT_PRESETS[this.aspectRatio] };
 
     this._onPointerDown = this._handlePointerDown.bind(this);
     this._onPointerMove = this._handlePointerMove.bind(this);
     this._onPointerUp = this._handlePointerUp.bind(this);
   }
 
-  setupScene() {
-    this.camera.position.set(0, 0, 5.8);
+  getTextureForProject(project) {
+    if (!project) return null;
+    if (!this.texCache.has(project.id)) {
+      this.texCache.set(project.id, createProjectTexture(project));
+    }
+    return this.texCache.get(project.id);
+  }
 
-    const ambient = new THREE.AmbientLight('#ffffff', 1.0);
-    const dir = new THREE.DirectionalLight('#6366F1', 1.3);
-    dir.position.set(3, 4, 5);
+  setupScene() {
+    this.scene.background = new THREE.Color('#0B0B0E');
+
+    const ambient = new THREE.AmbientLight('#ffffff', 0.85);
+    const dir = new THREE.DirectionalLight('#ffffff', 0.9);
+    dir.position.set(4, 5, 6);
     this.scene.add(ambient, dir);
 
-    this.showcaseGroup = new THREE.Group();
-    this.scene.add(this.showcaseGroup);
+    const accentHex = this.project?.accent || '#5B6BFF';
+    this.glowLight = new THREE.PointLight(new THREE.Color(accentHex), 2.1, 16);
+    this.glowLight.position.set(-2, 1.5, 3);
+    this.scene.add(this.glowLight);
 
-    // Subtle spatial backdrop grid plane
-    const gridHelper = new THREE.GridHelper(9, 18, '#6366F1', '#27272A');
-    gridHelper.rotation.x = Math.PI / 2;
-    gridHelper.position.z = -0.85;
-    if (Array.isArray(gridHelper.material)) {
-      gridHelper.material.forEach((m) => {
-        m.transparent = true;
-        m.opacity = 0.25;
-      });
-    } else {
-      gridHelper.material.transparent = true;
-      gridHelper.material.opacity = 0.25;
-    }
-    this.backGrid = gridHelper;
-    this.showcaseGroup.add(this.backGrid);
+    this.devGroup = new THREE.Group();
+    this.scene.add(this.devGroup);
 
-    this.projectTexture = createProjectTexture(this.project);
+    // Metallic 3D Device Chassis
+    const chassis = new THREE.Mesh(
+      new THREE.BoxGeometry(4.26, 2.74, 0.16),
+      new THREE.MeshStandardMaterial({
+        color: 0x161722,
+        metalness: 0.65,
+        roughness: 0.28,
+      })
+    );
+    this.devGroup.add(chassis);
 
-    const cardGeo = new THREE.PlaneGeometry(1, 1);
-    const cardMat = new THREE.MeshBasicMaterial({
-      map: this.projectTexture,
-      side: THREE.DoubleSide,
-    });
-    this.cardMesh = new THREE.Mesh(cardGeo, cardMat);
-    this.cardMesh.scale.set(this.currentDim.w, this.currentDim.h, 1);
-    this.showcaseGroup.add(this.cardMesh);
-
-    // Crisp outer chassis frame
-    const frameGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 0.06));
-    const frameMat = new THREE.LineBasicMaterial({
-      color: this.project?.accent || '#6366F1',
+    // Glowing Accent Rim
+    this.rimMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(accentHex),
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.48,
     });
-    this.frameMesh = new THREE.LineSegments(frameGeo, frameMat);
-    this.frameMesh.scale.set(this.currentDim.w + 0.06, this.currentDim.h + 0.06, 1);
-    this.frameMesh.position.z = -0.02;
-    this.showcaseGroup.add(this.frameMesh);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(4.32, 2.8, 0.12), this.rimMat);
+    rim.position.z = -0.02;
+    this.devGroup.add(rim);
+
+    // Display Screen Plane
+    const tex = this.getTextureForProject(this.project);
+    this.screenMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.06, 2.54),
+      new THREE.MeshBasicMaterial({ map: tex })
+    );
+    this.screenMesh.position.z = 0.085;
+    this.devGroup.add(this.screenMesh);
+
+    this.applyCameraFraming();
 
     const canvas = this.renderer.domElement;
     canvas.style.cursor = 'grab';
@@ -104,26 +110,39 @@ export class StudioStageEngine extends BaseStageEngine {
     window.addEventListener('pointerup', this._onPointerUp);
   }
 
+  applyCameraFraming() {
+    if (!this.camera) return;
+    const preset = ASPECT_PRESETS[this.aspectRatio] || ASPECT_PRESETS['16:9'];
+    const asp = preset.ratio;
+    this.camera.aspect = asp;
+    this.camera.position.z = asp < 0.8 ? 8.6 : asp < 1.15 ? 6.8 : 5.7;
+    this.camera.fov = asp < 0.8 ? 48 : 42;
+    this.camera.updateProjectionMatrix();
+  }
+
+  resize() {
+    super.resize();
+    this.applyCameraFraming();
+  }
+
   setProject(project) {
     this.project = project;
-    if (!this.cardMesh) return;
+    if (!this.screenMesh || !project) return;
 
     if (this.customTexture) {
       this.customTexture.dispose();
       this.customTexture = null;
     }
 
-    if (this.projectTexture) {
-      this.projectTexture.dispose();
-    }
+    const tex = this.getTextureForProject(project);
+    this.screenMesh.material.map = tex;
+    this.screenMesh.material.needsUpdate = true;
 
-    this.projectTexture = createProjectTexture(project);
-    this.cardMesh.material.map = this.projectTexture;
-    this.cardMesh.material.needsUpdate = true;
+    const accentHex = project.accent || '#5B6BFF';
+    if (this.rimMat) this.rimMat.color.set(accentHex);
+    if (this.glowLight) this.glowLight.color.set(accentHex);
 
-    if (this.frameMesh) {
-      this.frameMesh.material.color.set(project.accent || '#6366F1');
-    }
+    this.targetOrbit.y = -0.18;
 
     if (this.contextLost && this.fallbackCanvas) {
       this.draw2DFallback(this.fallbackCanvas);
@@ -133,6 +152,10 @@ export class StudioStageEngine extends BaseStageEngine {
   setAspectRatio(ratio) {
     if (ASPECT_PRESETS[ratio]) {
       this.aspectRatio = ratio;
+      this.applyCameraFraming();
+      // Trigger resize after frame CSS transition settles
+      window.setTimeout(() => this.resize(), 60);
+      window.setTimeout(() => this.resize(), 520);
     }
   }
 
@@ -142,16 +165,15 @@ export class StudioStageEngine extends BaseStageEngine {
   }
 
   setCustomImage(dataUrl) {
-    if (!this.cardMesh || !dataUrl) return;
+    if (!this.screenMesh || !dataUrl) return;
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
-      canvas.width = 1280;
-      canvas.height = 1280;
+      canvas.width = 960;
+      canvas.height = 600;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      // Draw image preserving cover crop cleanly
       const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
       const dw = img.width * scale;
       const dh = img.height * scale;
@@ -169,22 +191,20 @@ export class StudioStageEngine extends BaseStageEngine {
 
       if (this.customTexture) this.customTexture.dispose();
       this.customTexture = tex;
-      this.cardMesh.material.map = tex;
-      this.cardMesh.material.needsUpdate = true;
+      this.screenMesh.material.map = tex;
+      this.screenMesh.material.needsUpdate = true;
     };
     img.src = dataUrl;
   }
 
   clearCustomImage() {
-    if (!this.cardMesh) return;
+    if (!this.screenMesh) return;
     if (this.customTexture) {
       this.customTexture.dispose();
       this.customTexture = null;
     }
-    if (this.projectTexture) {
-      this.cardMesh.material.map = this.projectTexture;
-      this.cardMesh.material.needsUpdate = true;
-    }
+    this.screenMesh.material.map = this.getTextureForProject(this.project);
+    this.screenMesh.material.needsUpdate = true;
   }
 
   captureSnapshot() {
@@ -244,8 +264,8 @@ export class StudioStageEngine extends BaseStageEngine {
     const dy = e.clientY - this.lastPointer.y;
     this.lastPointer = { x: e.clientX, y: e.clientY };
 
-    this.targetOrbit.y = THREE.MathUtils.clamp(this.targetOrbit.y + dx * 0.008, -1.15, 1.15);
-    this.targetOrbit.x = THREE.MathUtils.clamp(this.targetOrbit.x + dy * 0.006, -0.65, 0.65);
+    this.targetOrbit.y = THREE.MathUtils.clamp(this.targetOrbit.y + dx * 0.008, -1.1, 1.1);
+    this.targetOrbit.x = THREE.MathUtils.clamp(this.targetOrbit.x + dy * 0.008, -0.65, 0.65);
   }
 
   _handlePointerUp() {
@@ -256,27 +276,14 @@ export class StudioStageEngine extends BaseStageEngine {
   }
 
   updateScene(delta, elapsed) {
-    if (!this.showcaseGroup || !this.cardMesh || !this.frameMesh) return;
+    if (!this.devGroup) return;
 
-    // Smooth aspect-ratio morphing
-    const targetDim = ASPECT_PRESETS[this.aspectRatio] || ASPECT_PRESETS['16:9'];
-    const morphRate = Math.min(1, delta * 8);
-    this.currentDim.w += (targetDim.w - this.currentDim.w) * morphRate;
-    this.currentDim.h += (targetDim.h - this.currentDim.h) * morphRate;
+    this.orbit.x += (this.targetOrbit.x - this.orbit.x) * 0.085;
+    this.orbit.y += (this.targetOrbit.y - this.orbit.y) * 0.085;
 
-    this.cardMesh.scale.set(this.currentDim.w, this.currentDim.h, 1);
-    this.frameMesh.scale.set(this.currentDim.w + 0.07, this.currentDim.h + 0.07, 1);
-
-    // Gentle idle breathing if not dragging
-    const idleY = this.isDragging ? 0 : Math.sin(elapsed * 0.85) * 0.14;
-    const idleX = this.isDragging ? 0 : Math.cos(elapsed * 0.65) * 0.04;
-
-    this.orbit.x += (this.targetOrbit.x + idleX - this.orbit.x) * 0.1;
-    this.orbit.y += (this.targetOrbit.y + idleY - this.orbit.y) * 0.1;
-
-    this.showcaseGroup.rotation.x = this.orbit.x;
-    this.showcaseGroup.rotation.y = this.orbit.y;
-    this.showcaseGroup.position.y = Math.sin(elapsed * 1.1) * 0.05;
+    this.devGroup.position.y = Math.sin(elapsed * 1.4) * 0.07;
+    this.devGroup.rotation.y = this.orbit.y + (this.isDragging ? 0 : Math.sin(elapsed * 0.7) * 0.07);
+    this.devGroup.rotation.x = this.orbit.x;
   }
 
   draw2DFallback(canvas) {
@@ -297,10 +304,8 @@ export class StudioStageEngine extends BaseStageEngine {
       this.customTexture.dispose();
       this.customTexture = null;
     }
-    if (this.projectTexture) {
-      this.projectTexture.dispose();
-      this.projectTexture = null;
-    }
+    this.texCache.forEach((t) => t.dispose());
+    this.texCache.clear();
 
     super.dispose();
   }

@@ -1,14 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { ArrowDownRight, Layers, Sparkles } from 'lucide-react';
 import { portfolioConfig } from '../data/portfolioConfig';
 import { HeroStageEngine } from '../webgl/HeroStageEngine';
 
 const LAYOUT_OPTIONS = [
-  { id: 'carousel', label: '3D Carousel' },
-  { id: 'stack', label: 'Kinetic Stack' },
-  { id: 'orbital', label: 'Orbital Grid' },
-  { id: 'flythrough', label: 'Fly-Through' },
+  { id: 'carousel', label: '3D Carousel', badge: '3D Carousel · 6 Projects' },
+  { id: 'stack', label: 'Kinetic Stack', badge: 'Kinetic Stack · 6 Projects' },
+  { id: 'orbital', label: 'Orbital Grid', badge: 'Orbital Grid · 6 Projects' },
+  { id: 'flythrough', label: 'Fly-Through', badge: 'Fly-Through · 6 Projects' },
 ];
 
 const SHADER_OPTIONS = [
@@ -20,10 +19,10 @@ const SHADER_OPTIONS = [
 
 /**
  * Hero Section (Gallery Light Surface)
- * Swiss-editorial kinetic typography paired with live morphable 3D WebGL stage
- * and two-pass GLSL shader switcher.
+ * Features the kinetic role ticker pill, centered editorial "Systems that move." headline,
+ * dual .btn-roll CTAs, and the dark obsidian framed 3D WebGL stage with layout & GLSL FX pills.
  */
-export default function HeroSection() {
+export default function HeroSection({ onOpenResume }) {
   const sectionRef = useRef(null);
   const stageContainerRef = useRef(null);
   const engineRef = useRef(null);
@@ -31,7 +30,6 @@ export default function HeroSection() {
   const [layout, setLayout] = useState('carousel');
   const [shader, setShader] = useState('clean');
 
-  // Initialize Hero WebGL Engine
   useEffect(() => {
     const container = stageContainerRef.current;
     if (!container) return;
@@ -49,138 +47,160 @@ export default function HeroSection() {
     };
   }, []);
 
-  // Sync layout changes
   useEffect(() => {
     if (engineRef.current) engineRef.current.setLayout(layout);
   }, [layout]);
 
-  // Sync shader changes
   useEffect(() => {
     if (engineRef.current) engineRef.current.setShader(shader);
   }, [shader]);
 
-  // Safe GSAP entrance without opacity: 0 blank-screen trap
+  // Safe entrance transform (never opacity: 0 trap)
   useEffect(() => {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         '.hero-stagger',
-        { y: 22, opacity: 0.92 },
-        { y: 0, opacity: 1, duration: 0.75, stagger: 0.08, ease: 'power3.out' }
+        { y: 18, opacity: 0.94 },
+        { y: 0, opacity: 1, duration: 0.7, stagger: 0.08, ease: 'power3.out' }
       );
     }, sectionRef);
 
     return () => ctx.revert();
   }, []);
 
-  const handleStagePointerMove = (e) => {
+  const handlePointerMove = (e) => {
     if (!engineRef.current || !stageContainerRef.current) return;
-    const rect = stageContainerRef.current.getBoundingClientRect();
-    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+    const r = stageContainerRef.current.getBoundingClientRect();
+    const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    const ny = -(((e.clientY - r.top) / r.height) * 2 - 1);
     engineRef.current.setPointer(nx, ny);
   };
 
-  const handleStagePointerLeave = () => {
-    if (engineRef.current) engineRef.current.setPointer(0, 0);
-  };
+  const activeLayoutMeta = LAYOUT_OPTIONS.find((l) => l.id === layout) || LAYOUT_OPTIONS[0];
+  const activeShaderMeta = SHADER_OPTIONS.find((s) => s.id === shader) || SHADER_OPTIONS[0];
 
-  const scrollToStudio = () => {
-    const el = document.getElementById('studio');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
+  const tickerItems = [...portfolioConfig.profile.tickerRoles, portfolioConfig.profile.tickerRoles[0]];
 
   return (
     <section
       id="hero"
       ref={sectionRef}
       data-header-theme="light"
-      className="relative min-h-screen bg-[#F4F4F1] text-[#0B0B0E] bg-swiss-grid-light pt-28 sm:pt-32 pb-16 px-4 sm:px-8 overflow-hidden"
+      className="relative pt-28 sm:pt-32 pb-16 sm:pb-24 px-4 sm:px-6 overflow-hidden bg-[#F4F4F1]"
     >
-      <div className="max-w-7xl mx-auto">
-        {/* Top Metadata Strip */}
-        <div className="hero-stagger flex flex-wrap items-center justify-between gap-3 border-b border-black/12 pb-4 mb-8 font-mono text-[11px] uppercase tracking-[0.16em] text-zinc-600">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-block w-2 h-2 rounded-full bg-[#10B981]" />
-            <span>{portfolioConfig.brand.edition}</span>
-            <span className="text-black/25">/</span>
-            <span>{portfolioConfig.profile.title}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {portfolioConfig.profile.coreStack.map((tech) => (
-              <span
-                key={tech}
-                className="px-2.5 py-0.5 rounded-full bg-black/5 border border-black/10 text-[#0B0B0E] font-medium"
-              >
-                {tech}
-              </span>
-            ))}
-          </div>
+      {/* Subtle Editorial Light Ambient Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[900px] h-[440px] rounded-full opacity-25 blur-3xl"
+        style={{
+          background:
+            'radial-gradient(circle at 30% 45%, #5B6BFF 0%, transparent 55%), radial-gradient(circle at 72% 45%, #22D3EE 0%, transparent 58%)',
+        }}
+      />
+
+      <div className="relative max-w-7xl mx-auto flex flex-col items-center text-center">
+        {/* Kinetic Role Ticker Pill */}
+        <div className="hero-stagger inline-flex flex-wrap items-center justify-center gap-2 px-4 py-2 rounded-full bg-white border border-black/10 shadow-sm mb-7 text-xs sm:text-sm font-medium text-[#5C5C66]">
+          <span>Engineering craft for</span>
+          <span className="role-ticker-win px-3 rounded-full bg-[#0E0E10] text-[#F7F7F5] font-semibold">
+            <span className="role-ticker-track text-center">
+              {tickerItems.map((item, idx) => (
+                <span key={`${item.label}-${idx}`} style={{ color: item.color }}>
+                  {item.label}
+                </span>
+              ))}
+            </span>
+          </span>
         </div>
 
-        {/* Stacked Swiss-Editorial Display Headline */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-10">
-          <div className="lg:col-span-8">
-            <h1 className="hero-stagger font-display font-bold text-[clamp(2.85rem,7.2vw,6.4rem)] leading-[0.94] tracking-[-0.04em] uppercase">
-              <span className="block">Systems</span>
-              <span className="block flex flex-wrap items-center gap-x-4">
-                <span>That</span>
-                <span className="text-[#6366F1]">Move.</span>
+        {/* Giant Editorial Display Headline */}
+        <h1 className="hero-stagger font-display font-bold text-[#111113] leading-[0.94] tracking-[-0.045em] text-[clamp(3rem,8.5vw,7rem)] max-w-5xl">
+          Systems <span className="text-[#5B6BFF]">that</span> move.
+        </h1>
+
+        {/* Headline Description */}
+        <p className="hero-stagger mt-6 max-w-2xl text-base sm:text-lg md:text-xl text-[#5C5C66] leading-relaxed">
+          {portfolioConfig.profile.headline}
+        </p>
+
+        {/* Primary .btn-roll CTAs */}
+        <div className="hero-stagger mt-7 mb-10 flex flex-wrap items-center justify-center gap-3">
+          <a
+            href="#studio"
+            className="btn-roll px-6 sm:px-7 py-3.5 rounded-full bg-[#111113] hover:bg-[#5B6BFF] text-white text-sm font-semibold shadow-lg shadow-black/10"
+          >
+            <span className="btn-roll-mask">
+              <span className="btn-roll-label">Explore Project Studio</span>
+              <span className="btn-roll-label btn-roll-label--clone" aria-hidden="true">
+                Explore Project Studio
               </span>
-            </h1>
-          </div>
+            </span>
+            <span aria-hidden="true">→</span>
+          </a>
 
-          <div className="lg:col-span-4 hero-stagger space-y-4">
-            <p className="text-base sm:text-[17px] leading-relaxed text-zinc-700 font-normal">
-              {portfolioConfig.profile.headline}
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={scrollToStudio}
-                className="group inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0B0B0E] text-[#F7F7F5] hover:bg-[#6366F1] transition-colors font-mono text-xs uppercase tracking-wider cursor-pointer"
-              >
-                <span className="btn-roll">
-                  <span className="btn-roll-track">
-                    <span className="btn-roll-item">Explore 3D Studio</span>
-                    <span className="btn-roll-item btn-roll-clone" aria-hidden="true">
-                      Explore 3D Studio
-                    </span>
-                  </span>
-                </span>
-                <ArrowDownRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
-              </button>
+          <button
+            type="button"
+            onClick={onOpenResume}
+            className="btn-roll px-6 sm:px-7 py-3.5 rounded-full bg-white hover:border-[#111113] text-[#111113] border border-black/15 text-sm font-semibold"
+          >
+            <span className="btn-roll-mask">
+              <span className="btn-roll-label">View Resume PDF</span>
+              <span className="btn-roll-label btn-roll-label--clone" aria-hidden="true">
+                View Resume PDF
+              </span>
+            </span>
+          </button>
+        </div>
 
-              <a
-                href={portfolioConfig.links.github.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl border border-black/15 bg-white/70 hover:bg-white text-xs font-mono uppercase tracking-wider transition-colors"
-              >
-                GitHub
-                <ArrowDownRight className="w-3.5 h-3.5 -rotate-90 text-[#6366F1]" />
-              </a>
+        {/* Interactive Hero Three.js 3D WebGL Stage */}
+        <div className="hero-stagger w-full max-w-6xl rounded-[30px] bg-[#0E0E10] p-3 sm:p-4 shadow-[0_34px_86px_-22px_rgba(14,14,16,0.45)] border border-black/15">
+          <div
+            onPointerMove={handlePointerMove}
+            onPointerLeave={() => engineRef.current?.setPointer(0, 0)}
+            className="relative w-full h-[350px] sm:h-[440px] md:h-[500px] rounded-[22px] overflow-hidden bg-[#0E0E10] studio-dots cursor-grab active:cursor-grabbing"
+          >
+            <div ref={stageContainerRef} className="w-full h-full" />
+
+            {/* Stage HUD Pills */}
+            <div className="pointer-events-none absolute top-4 left-4 flex flex-wrap items-center gap-2 z-10">
+              <span className="px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 font-mono text-[11px] text-white flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+                <span>{activeLayoutMeta.badge}</span>
+              </span>
+              <span className="hidden sm:inline-block px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 font-mono text-[11px] text-[#22D3EE]">
+                Shader: {activeShaderMeta.label}
+              </span>
+            </div>
+
+            <div className="pointer-events-none absolute top-4 right-4 z-10 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 font-mono text-[10px] text-[#A1A1AA]">
+              THREE.JS · GLSL · 60FPS
+            </div>
+
+            <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-10 px-3.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/10 font-mono text-[11px] text-white/80 whitespace-nowrap">
+              Move cursor to tilt 3D stage · Morph layout &amp; shaders below
             </div>
           </div>
-        </div>
 
-        {/* Interactive 3D WebGL Stage Frame */}
-        <div className="hero-stagger relative rounded-3xl bg-[#0B0B0E] border border-black/15 shadow-[0_28px_70px_rgba(11,11,14,0.16)] overflow-hidden">
-          {/* Stage Top Control Bar */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-white/10 bg-[#111116]/90 text-[#F7F7F5]">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-zinc-400 mr-2">
-                <Layers className="w-3.5 h-3.5 text-[#6366F1]" />
-                Layout
+          {/* Hero Stage Controls Bar */}
+          <div className="mt-3 px-1.5 py-1.5 flex flex-col lg:flex-row items-center justify-between gap-3">
+            {/* Motion Layout Switcher */}
+            <div
+              className="flex flex-wrap items-center justify-center gap-1.5"
+              role="radiogroup"
+              aria-label="Hero 3D layout"
+            >
+              <span className="font-mono text-[10px] uppercase tracking-widest text-[#A1A1AA] mr-1 hidden sm:inline">
+                Layout:
               </span>
               {LAYOUT_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setLayout(opt.id)}
-                  className={`px-2.5 py-1.5 rounded-lg font-mono text-[11px] transition-all cursor-pointer ${
+                  className={`px-3.5 py-2 rounded-full text-xs font-mono font-semibold transition-all cursor-pointer ${
                     layout === opt.id
-                      ? 'bg-[#6366F1] text-white shadow-sm'
-                      : 'bg-white/5 text-zinc-300 hover:bg-white/12'
+                      ? 'bg-[#F7F7F5] text-[#0E0E10]'
+                      : 'bg-white/5 text-white/75 hover:bg-white/12 border border-white/10'
                   }`}
                 >
                   {opt.label}
@@ -188,42 +208,30 @@ export default function HeroSection() {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-zinc-400 mr-2">
-                <Sparkles className="w-3.5 h-3.5 text-[#10B981]" />
-                GLSL Shader
+            {/* GLSL Shader Switcher */}
+            <div
+              className="flex flex-wrap items-center justify-center gap-1.5"
+              role="radiogroup"
+              aria-label="Hero GLSL shader"
+            >
+              <span className="font-mono text-[10px] uppercase tracking-widest text-[#A1A1AA] mr-1 hidden sm:inline">
+                GLSL FX:
               </span>
               {SHADER_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setShader(opt.id)}
-                  className={`px-2.5 py-1.5 rounded-lg font-mono text-[11px] transition-all cursor-pointer ${
+                  className={`px-3.5 py-2 rounded-full text-xs font-mono font-semibold transition-all cursor-pointer ${
                     shader === opt.id
-                      ? 'bg-[#F7F7F5] text-[#0B0B0E] font-semibold'
-                      : 'bg-white/5 text-zinc-300 hover:bg-white/12'
+                      ? 'bg-[#5B6BFF] text-white'
+                      : 'bg-white/5 text-white/75 hover:bg-white/12 border border-white/10'
                   }`}
                 >
                   {opt.label}
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* WebGL Canvas Container */}
-          <div
-            ref={stageContainerRef}
-            onPointerMove={handleStagePointerMove}
-            onPointerLeave={handleStagePointerLeave}
-            className="relative w-full h-[360px] sm:h-[440px] lg:h-[500px]"
-          />
-
-          {/* Bottom Stage Telemetry Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-2.5 border-t border-white/10 bg-[#0B0B0E] text-zinc-400 font-mono text-[11px]">
-            <span>WEBGL 2-PASS RENDER TARGET // MOVE POINTER FOR DAMPED PARALLAX</span>
-            <span className="text-[#10B981]">
-              ACTIVE: {layout.toUpperCase()} • {shader.toUpperCase()}
-            </span>
           </div>
         </div>
       </div>

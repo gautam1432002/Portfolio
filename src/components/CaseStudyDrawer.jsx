@@ -1,14 +1,19 @@
-import React, { useEffect } from 'react';
-import { ArrowUpRight, CheckCircle2, Cpu, Layers, X } from 'lucide-react';
-import { GithubIcon } from './BrandIcons';
+import React, { useEffect, useRef } from 'react';
+import { drawProjectCardOnCanvas } from '../utils/canvasTextures';
 
 /**
- * Glassmorphic Slide-Over Case Study Drawer
- * Presents full Problem / Solution / Impact / Architecture breakdown for a project.
+ * Case Study Glassmorphic Slide-Over Drawer
+ * Renders live procedural UI mockup preview canvas, Problem Statement,
+ * horizontal Architecture Pipeline, Key Features, and Tech Stack.
  */
 export default function CaseStudyDrawer({ project, onClose }) {
+  const canvasRef = useRef(null);
+
   useEffect(() => {
     if (!project) return;
+    if (canvasRef.current) {
+      drawProjectCardOnCanvas(canvasRef.current, project, 960, 540);
+    }
     const onKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
     };
@@ -20,158 +25,119 @@ export default function CaseStudyDrawer({ project, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[65] flex justify-end no-print"
       role="dialog"
       aria-modal="true"
-      aria-label={`${project.title} Case Study`}
+      aria-labelledby="cs-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[130] bg-black/70 backdrop-blur-md flex justify-end no-print"
     >
-      {/* Backdrop */}
-      <div
-        onClick={onClose}
-        className="fixed inset-0 bg-[#0B0B0E]/75 backdrop-blur-sm transition-opacity"
-      />
-
-      {/* Slide-over Panel */}
-      <aside className="relative z-10 w-full max-w-2xl h-full overflow-y-auto bg-[#111116]/95 backdrop-blur-2xl border-l border-white/15 text-[#F7F7F5] p-6 sm:p-9 shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-6">
-          <div>
-            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-zinc-400">
-              <span
-                className="w-2 h-2 rounded-full"
-                style={{ backgroundColor: project.accent || '#6366F1' }}
-              />
-              <span>
-                {project.index} // {project.category}
-              </span>
-              <span>•</span>
-              <span>{project.year}</span>
-            </div>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold mt-2">{project.title}</h2>
-            <p className="text-sm text-zinc-400 mt-1">{project.subtitle}</p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close Case Study Drawer"
-            className="w-10 h-10 rounded-full border border-white/15 bg-white/5 hover:bg-white/15 flex items-center justify-center text-zinc-300 hover:text-white transition-colors cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Key Metrics Strip */}
-        <div className="grid grid-cols-3 gap-3 my-6">
-          {(project.caseStudy?.metrics || []).map((m) => (
-            <div
-              key={m.label}
-              className="rounded-2xl bg-white/5 border border-white/10 p-3.5"
-            >
-              <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-                {m.label}
-              </div>
-              <div className="font-display font-semibold text-sm sm:text-base mt-1 text-white">
-                {m.value}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Problem / Solution / Impact */}
+      <div className="w-full max-w-2xl h-full bg-[#111116] text-[#F7F7F5] border-l border-white/10 p-6 sm:p-9 overflow-y-auto dark-scroll flex flex-col justify-between gap-8 shadow-2xl">
         <div className="space-y-6">
-          <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-5">
-            <h3 className="font-mono text-xs uppercase tracking-widest text-[#F59E0B] mb-2">
-              01 // The Problem
-            </h3>
-            <p className="text-sm sm:text-[15px] leading-relaxed text-zinc-300">
-              {project.caseStudy?.problem}
-            </p>
+          <div className="flex items-center justify-between pb-4 border-b border-white/10">
+            <span className="font-mono text-xs px-3 py-1 rounded-full bg-[#5B6BFF]/20 text-[#22D3EE] border border-[#22D3EE]/35">
+              {project.num} · {project.category}
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close case study"
+              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white hover:text-[#111113] flex items-center justify-center font-bold text-sm transition-colors cursor-pointer"
+            >
+              ✕
+            </button>
           </div>
 
-          <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-5">
-            <h3 className="font-mono text-xs uppercase tracking-widest text-[#6366F1] mb-2">
-              02 // Engineered Solution
+          <div>
+            <h3 id="cs-title" className="font-display text-3xl sm:text-4xl font-bold text-white">
+              {project.title}
             </h3>
-            <p className="text-sm sm:text-[15px] leading-relaxed text-zinc-300">
-              {project.caseStudy?.solution}
-            </p>
+            <p className="font-mono text-xs text-[#34D399] mt-1">{project.subtitle}</p>
           </div>
 
-          <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-5">
-            <h3 className="font-mono text-xs uppercase tracking-widest text-[#10B981] mb-2 flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              03 // System Impact
-            </h3>
-            <p className="text-sm sm:text-[15px] leading-relaxed text-zinc-300">
-              {project.caseStudy?.impact}
-            </p>
+          {/* Live Rendered Project Mockup Canvas */}
+          <div className="rounded-2xl overflow-hidden border border-white/10 bg-[#0E0E10]">
+            <canvas ref={canvasRef} width={960} height={540} className="w-full h-auto block" />
           </div>
-        </div>
 
-        {/* Architecture Pipeline */}
-        <div className="mt-8">
-          <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-zinc-400 mb-3">
-            <Cpu className="w-3.5 h-3.5 text-[#6366F1]" />
-            System Architecture Pipeline
+          <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-[#A1A1AA]">
+              Problem Statement
+            </span>
+            <p className="text-sm text-white/85 mt-1.5 leading-relaxed">{project.problem}</p>
           </div>
-          <div className="space-y-2.5">
-            {(project.architecture || []).map((node) => (
-              <div
-                key={node.step}
-                className="flex items-start gap-3.5 rounded-xl bg-white/5 border border-white/10 p-3.5"
-              >
-                <span className="font-mono text-xs text-[#6366F1] font-semibold pt-0.5">
-                  {node.step}
+
+          <div className="rounded-2xl bg-[#0E0E10] border border-white/10 p-4">
+            <span className="block font-mono text-[10px] uppercase tracking-widest text-[#22D3EE] mb-2.5">
+              Architecture Pipeline
+            </span>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+              {(project.pipeline || []).map((node, i, arr) => (
+                <React.Fragment key={node}>
+                  <span className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/15 text-white">
+                    {node}
+                  </span>
+                  {i < arr.length - 1 && <span className="text-[#22D3EE]">→</span>}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <span className="block font-mono text-[10px] uppercase tracking-widest text-[#A1A1AA] mb-2.5">
+              Key Features
+            </span>
+            <ul className="space-y-2 text-sm text-white/85">
+              {(project.features || []).map((f, idx) => (
+                <li key={idx} className="flex items-start gap-2.5">
+                  <span className="text-[#34D399] font-bold">✓</span>
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <span className="block font-mono text-[10px] uppercase tracking-widest text-[#A1A1AA] mb-2.5">
+              Tech Stack
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {(project.stack || []).map((s) => (
+                <span
+                  key={s}
+                  className="px-3 py-1 rounded-full bg-[#5B6BFF]/20 border border-[#5B6BFF]/40 font-mono text-xs text-[#E0E7FF]"
+                >
+                  {s}
                 </span>
-                <div>
-                  <div className="font-display font-semibold text-sm">{node.label}</div>
-                  <div className="text-xs text-zinc-400 mt-0.5">{node.detail}</div>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Stack Badges */}
-        <div className="mt-8">
-          <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-zinc-400 mb-3">
-            <Layers className="w-3.5 h-3.5 text-[#10B981]" />
-            Technology Stack
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {(project.stack || []).map((item) => (
-              <span
-                key={item}
-                className="px-3 py-1.5 rounded-xl bg-white/6 border border-white/12 font-mono text-xs text-zinc-200"
-              >
-                {item}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Footer Actions */}
-        <div className="mt-9 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div className="pt-5 border-t border-white/10 flex items-center justify-between gap-3">
           <a
             href={project.repoUrl}
             target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#6366F1] hover:bg-[#5254E8] text-white text-xs font-mono uppercase tracking-wider transition-colors"
+            rel="noopener noreferrer"
+            className="btn-roll px-6 py-3 rounded-full bg-[#F7F7F5] hover:bg-[#10B981] text-[#0E0E10] text-xs font-bold"
           >
-            <GithubIcon className="w-4 h-4" />
-            Inspect Repository
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <span className="btn-roll-mask">
+              <span className="btn-roll-label">View on GitHub ↗</span>
+              <span className="btn-roll-label btn-roll-label--clone" aria-hidden="true">
+                View on GitHub ↗
+              </span>
+            </span>
           </a>
-
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/12 text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer"
+            className="text-xs font-mono text-[#A1A1AA] hover:text-white cursor-pointer"
           >
-            Back to Studio
+            Close Drawer
           </button>
         </div>
-      </aside>
+      </div>
     </div>
   );
 }

@@ -2,95 +2,110 @@ import React from 'react';
 import { portfolioConfig } from '../data/portfolioConfig';
 
 /**
- * Technical Arsenal (Gallery Light Surface)
- * 6-Card Bento skill grid + Dual-row infinite kinetic marquee of target engineering roles.
+ * Technical Arsenal ("03 / TECHNICAL ARSENAL")
+ * 6-Card Bento skill grid + Dual-row infinite kinetic marquee of Target Engineering Roles.
  */
 export default function SkillsBento() {
   const { skills, targetRoles } = portfolioConfig;
+
+  const renderRolePill = (item, idx, prefix) => {
+    const base = 'px-6 py-3 rounded-full font-display font-bold text-xl sm:text-2xl';
+    let styleClass = 'bg-white border border-black/10 text-[#111113]';
+    if (item.variant === 'dark') styleClass = 'bg-[#0E0E10] text-[#F7F7F5]';
+    if (item.variant === 'indigo') styleClass = 'bg-[#5B6BFF] text-white';
+    if (item.variant === 'dark-emerald') styleClass = 'bg-[#0E0E10] text-[#34D399]';
+
+    return (
+      <React.Fragment key={`${prefix}-${idx}`}>
+        <span className={`${base} ${styleClass}`}>{item.label}</span>
+        <span
+          className="w-2.5 h-2.5 rounded-full shrink-0"
+          style={{ backgroundColor: item.dot }}
+        />
+      </React.Fragment>
+    );
+  };
 
   return (
     <section
       id="skills"
       data-header-theme="light"
-      className="relative bg-[#F4F4F1] text-[#0B0B0E] bg-swiss-grid-light py-20 sm:py-28 overflow-hidden"
+      className="py-20 sm:py-28 bg-[#F4F4F1] border-t border-black/10"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-black/12 pb-8 mb-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-12">
           <div>
-            <div className="font-mono text-xs uppercase tracking-[0.2em] text-[#6366F1] mb-3">
-              03 // TECHNICAL ARSENAL
-            </div>
-            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
-              Stack Built for Production.
+            <span className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-[#5C5C66]">
+              03 / TECHNICAL ARSENAL
+            </span>
+            <h2 className="font-display font-bold text-4xl sm:text-5xl md:text-6xl tracking-tight text-[#111113] mt-2">
+              Skills &amp; Technologies
             </h2>
           </div>
-          <p className="text-sm sm:text-base text-zinc-600 max-w-md">
-            Balanced across Java &amp; Python backend engineering, relational SQL systems, React interfaces, and applied AI verification.
+          <p className="max-w-md text-sm sm:text-base text-[#5C5C66] leading-relaxed">
+            Grounded across Java &amp; Spring Boot, Python &amp; Django REST, relational SQL databases, modern React interfaces, and practical AI tooling.
           </p>
         </div>
 
         {/* 6-Card Bento Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {skills.map((group) => (
-            <div
-              key={group.id}
-              className="group rounded-3xl bg-white border border-black/10 p-6 sm:p-7 shadow-[0_8px_30px_rgba(11,11,14,0.04)] hover:shadow-[0_18px_45px_rgba(99,102,241,0.12)] hover:-translate-y-0.5 transition-all duration-300"
+          {skills.map((cat) => (
+            <article
+              key={cat.id}
+              className="bento-card rounded-[24px] bg-white border border-black/10 p-6 flex flex-col justify-between gap-5"
             >
-              <div className="flex items-center justify-between mb-4">
-                <span className="font-mono text-xs font-semibold text-zinc-400">
-                  {group.code}
-                </span>
+              <div className="flex items-center justify-between pb-3.5 border-b border-black/10">
+                <h3 className="font-display font-bold text-xl text-[#111113]">{cat.title}</h3>
                 <span
-                  className="w-2.5 h-2.5 rounded-full"
-                  style={{ backgroundColor: group.accent }}
-                />
+                  className="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-[#F4F4F1] text-[#111113]"
+                  style={{ borderLeft: `3px solid ${cat.accent}` }}
+                >
+                  {cat.idx}
+                </span>
               </div>
 
-              <h3 className="font-display text-xl font-bold tracking-tight">{group.title}</h3>
-              <p className="text-sm text-zinc-600 mt-2 leading-relaxed">{group.description}</p>
-
-              <div className="flex flex-wrap gap-2 mt-5 pt-4 border-t border-black/8">
-                {group.items.map((skill) => (
+              <div className="flex flex-wrap gap-2">
+                {cat.items.map((tech) => (
                   <span
-                    key={skill}
-                    className="px-2.5 py-1 rounded-lg bg-[#F4F4F1] border border-black/8 font-mono text-[11px] font-medium text-[#0B0B0E]"
+                    key={tech}
+                    className="px-3 py-1.5 rounded-xl bg-[#F4F4F1] hover:bg-[#111113] hover:text-white font-mono text-xs text-[#111113] transition-colors"
                   >
-                    {skill}
+                    {tech}
                   </span>
                 ))}
               </div>
-            </div>
+            </article>
           ))}
         </div>
       </div>
 
-      {/* Dual-Row Infinite Kinetic Marquee of Target Roles */}
-      <div className="mt-16 sm:mt-20 border-y border-black/10 bg-white/70 py-5 marquee-wrap select-none">
-        <div className="overflow-hidden mb-3">
-          <div className="marquee-track-left">
-            {[...targetRoles.rowOne, ...targetRoles.rowOne].map((role, idx) => (
-              <span
-                key={`r1-${idx}`}
-                className="inline-flex items-center gap-4 px-5 font-display text-xl sm:text-2xl font-bold tracking-tight text-[#0B0B0E]"
-              >
-                <span>{role}</span>
-                <span className="w-2 h-2 rounded-full bg-[#6366F1]" />
-              </span>
-            ))}
+      {/* Dual-Row Smooth CSS Infinite Kinetic Role Marquee */}
+      <div className="mt-20 pt-12 border-t border-black/10 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-7 text-center">
+          <span className="font-mono text-xs uppercase tracking-[0.22em] text-[#5C5C66]">
+            Target Engineering Roles
+          </span>
+        </div>
+
+        <div className="marquee-wrap overflow-hidden py-2 select-none">
+          <div className="marquee-track marquee-left items-center gap-4">
+            <div className="flex items-center gap-4 pr-4">
+              {targetRoles.rowOne.map((item, idx) => renderRolePill(item, idx, 'r1a'))}
+            </div>
+            <div className="flex items-center gap-4 pr-4" aria-hidden="true">
+              {targetRoles.rowOne.map((item, idx) => renderRolePill(item, idx, 'r1b'))}
+            </div>
           </div>
         </div>
 
-        <div className="overflow-hidden">
-          <div className="marquee-track-right">
-            {[...targetRoles.rowTwo, ...targetRoles.rowTwo].map((role, idx) => (
-              <span
-                key={`r2-${idx}`}
-                className="inline-flex items-center gap-4 px-5 font-mono text-sm sm:text-base uppercase tracking-widest text-zinc-600"
-              >
-                <span>{role}</span>
-                <span className="text-[#10B981]">//</span>
-              </span>
-            ))}
+        <div className="marquee-wrap overflow-hidden py-2 mt-1.5 select-none">
+          <div className="marquee-track marquee-right items-center gap-4">
+            <div className="flex items-center gap-4 pr-4">
+              {targetRoles.rowTwo.map((item, idx) => renderRolePill(item, idx, 'r2a'))}
+            </div>
+            <div className="flex items-center gap-4 pr-4" aria-hidden="true">
+              {targetRoles.rowTwo.map((item, idx) => renderRolePill(item, idx, 'r2b'))}
+            </div>
           </div>
         </div>
       </div>

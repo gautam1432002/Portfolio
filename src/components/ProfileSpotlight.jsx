@@ -1,26 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ArrowUpRight,
-  Check,
-  Code2,
-  Copy,
-  Download,
-  FileText,
-  Mail,
-  MapPin,
-  Terminal,
-  X,
-} from 'lucide-react';
-import { GithubIcon, LinkedinIcon } from './BrandIcons';
 import { portfolioConfig } from '../data/portfolioConfig';
-import { useISTClock } from '../utils/timeUtils';
 import AvatarImage from './AvatarImage';
 
 /**
  * Interactive FLIP Floating Profile Spotlight
- * Flies the 38x38 header avatar from its live bounding rect into a centered
- * 148x148 levitating + 3D-tilting portrait inside an obsidian frosted card,
- * and smoothly docks it back on close.
+ * Uses Web Animations API FLIP inverse-transform flight between the header's 38x38 avatar
+ * and the centered 148x148 levitating + 3D-tilting portrait card, with docking pulse on close.
  */
 export default function ProfileSpotlight({
   isOpen,
@@ -28,16 +13,23 @@ export default function ProfileSpotlight({
   onRequestClose,
   onCloseComplete,
   onOpenResume,
+  onNotify,
 }) {
-  const istTime = useISTClock();
-  const [phase, setPhase] = useState('closed'); // 'closed' | 'entering' | 'open' | 'leaving'
-  const [flyStyle, setFlyStyle] = useState(null);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const [renderOverlay, setRenderOverlay] = useState(false);
+  const [isFullyOpen, setIsFullyOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
-  const targetPortraitRef = useRef(null);
+  const overlayRef = useRef(null);
   const cardRef = useRef(null);
-  const closeTimerRef = useRef(null);
+  const slotRef = useRef(null);
+  const flyCloneRef = useRef(null);
+  const busyRef = useRef(false);
+
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const getHeaderRect = useCallback(() => {
     if (headerAvatarRef?.current) {
@@ -47,96 +39,145 @@ export default function ProfileSpotlight({
     return { left: 24, top: 24, width: 38, height: 38 };
   }, [headerAvatarRef]);
 
-  // Handle open FLIP transition
+  // Open FLIP Sequence
   useEffect(() => {
     if (!isOpen) return;
+    setRenderOverlay(true);
+    setIsFullyOpen(false);
+    busyRef.current = true;
 
-    if (closeTimerRef.current) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-
-    const fromRect = getHeaderRect();
-    setPhase('entering');
-    setFlyStyle({
-      left: fromRect.left,
-      top: fromRect.top,
-      width: fromRect.width,
-      height: fromRect.height,
-      borderRadius: 11,
-      opacity: 1,
-    });
-
-    // Two rAFs ensure the DOM card renders so we can measure targetPortraitRef accurately
     const raf1 = window.requestAnimationFrame(() => {
-      const raf2 = window.requestAnimationFrame(() => {
-        const toEl = targetPortraitRef.current;
-        if (toEl) {
-          const toRect = toEl.getBoundingClientRect();
-          setFlyStyle({
-            left: toRect.left,
-            top: toRect.top,
-            width: toRect.width,
-            height: toRect.height,
-            borderRadius: 22,
-            opacity: 1,
-          });
-        }
-        closeTimerRef.current = window.setTimeout(() => {
-          setPhase('open');
-        }, 380);
-      });
-      return () => window.cancelAnimationFrame(raf2);
-    });
+      const overlay = overlayRef.current;
+      const card = cardRef.current;
+      const slot = slotRef.current;
+      const clone = flyCloneRef.current;
+      if (!overlay || !card || !slot) {
+        busyRef.current = false;
+        return;
+      }
 
-    return () => {
-      window.cancelAnimationFrame(raf1);
-    };
-  }, [isOpen, getHeaderRect]);
+      const startRect = getHeaderRect();
+      overlay.style.opacity = '0';
+      card.style.opacity = '0';
+      card.style.transform = 'scale(0.92) translateY(18px)';
+      slot.style.opacity = '0';
 
-  const triggerClose = useCallback(() => {
-    if (phase === 'leaving' || phase === 'closed') return;
+      const endRect = slot.getBoundingClientRect();
 
-    const fromEl = targetPortraitRef.current;
-    const fromRect = fromEl
-      ? fromEl.getBoundingClientRect()
-      : { left: window.innerWidth / 2 - 74, top: window.innerHeight / 2 - 140, width: 148, height: 148 };
+      if (reducedMotion || !clone || typeof clone.animate !== 'function') {
+        overlay.style.opacity = '1';
+        card.style.opacity = '1';
+        card.style.transform = 'none';
+        slot.style.opacity = '1';
+        setIsFullyOpen(true);
+        busyRef.current = false;
+        return;
+      }
 
-    const toRect = getHeaderRect();
+      clone.style.display = 'block';
+      clone.style.left = `${endRect.left}px`;
+      clone.style.top = `${endRect.top}px`;
+      clone.style.width = `${endRect.width}px`;
+      clone.style.height = `${endRect.height}px`;
+      clone.style.borderRadius = '26px';
 
-    setPhase('leaving');
-    setTilt({ rx: 0, ry: 0 });
-    setFlyStyle({
-      left: fromRect.left,
-      top: fromRect.top,
-      width: fromRect.width,
-      height: fromRect.height,
-      borderRadius: 22,
-      opacity: 1,
-    });
+      const dx = startRect.left + startRect.width / 2 - (endRect.left + endRect.width / 2);
+      const dy = startRect.top + startRect.height / 2 - (endRect.top + endRect.height / 2);
+      const sx = startRect.width / Math.max(endRect.width, 1);
+      const sy = startRect.height / Math.max(endRect.height, 1);
 
-    window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
-        setFlyStyle({
-          left: toRect.left,
-          top: toRect.top,
-          width: toRect.width,
-          height: toRect.height,
-          borderRadius: 11,
-          opacity: 1,
-        });
+        overlay.style.opacity = '1';
+        window.setTimeout(() => {
+          if (cardRef.current) {
+            cardRef.current.style.opacity = '1';
+            cardRef.current.style.transform = 'scale(1) translateY(0px)';
+          }
+        }, 110);
       });
+
+      const anim = clone.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, borderRadius: '11px' },
+          { transform: 'translate(0px, 0px) scale(1, 1)', borderRadius: '26px' },
+        ],
+        { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+      );
+
+      anim.onfinish = () => {
+        if (slotRef.current) slotRef.current.style.opacity = '1';
+        if (flyCloneRef.current) flyCloneRef.current.style.display = 'none';
+        anim.cancel();
+        setIsFullyOpen(true);
+        busyRef.current = false;
+      };
     });
 
-    closeTimerRef.current = window.setTimeout(() => {
-      setPhase('closed');
-      setFlyStyle(null);
-      onRequestClose();
-      if (onCloseComplete) onCloseComplete();
-    }, 360);
-  }, [phase, getHeaderRect, onRequestClose, onCloseComplete]);
+    return () => window.cancelAnimationFrame(raf1);
+  }, [isOpen, getHeaderRect, reducedMotion]);
 
-  // Escape key listener
+  const triggerClose = useCallback(
+    (afterClose) => {
+      if (busyRef.current || !renderOverlay) return;
+      busyRef.current = true;
+      setIsFullyOpen(false);
+      setTilt({ rx: 0, ry: 0 });
+
+      const overlay = overlayRef.current;
+      const card = cardRef.current;
+      const slot = slotRef.current;
+      const clone = flyCloneRef.current;
+
+      if (reducedMotion || !clone || !slot || !overlay || !card || typeof clone.animate !== 'function') {
+        setRenderOverlay(false);
+        busyRef.current = false;
+        onRequestClose();
+        if (onCloseComplete) onCloseComplete();
+        if (typeof afterClose === 'function') afterClose();
+        return;
+      }
+
+      const fromRect = slot.getBoundingClientRect();
+      const toRect = getHeaderRect();
+
+      slot.style.opacity = '0';
+      card.style.opacity = '0';
+      card.style.transform = 'scale(0.94) translateY(10px)';
+      overlay.style.opacity = '0';
+
+      clone.style.display = 'block';
+      clone.style.left = `${fromRect.left}px`;
+      clone.style.top = `${fromRect.top}px`;
+      clone.style.width = `${fromRect.width}px`;
+      clone.style.height = `${fromRect.height}px`;
+      clone.style.borderRadius = '26px';
+
+      const dx = toRect.left + toRect.width / 2 - (fromRect.left + fromRect.width / 2);
+      const dy = toRect.top + toRect.height / 2 - (fromRect.top + fromRect.height / 2);
+      const sx = toRect.width / Math.max(fromRect.width, 1);
+      const sy = toRect.height / Math.max(fromRect.height, 1);
+
+      const anim = clone.animate(
+        [
+          { transform: 'translate(0px, 0px) scale(1, 1)', borderRadius: '26px' },
+          { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, borderRadius: '11px' },
+        ],
+        { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+      );
+
+      anim.onfinish = () => {
+        if (flyCloneRef.current) flyCloneRef.current.style.display = 'none';
+        anim.cancel();
+        setRenderOverlay(false);
+        busyRef.current = false;
+        onRequestClose();
+        if (onCloseComplete) onCloseComplete();
+        if (typeof afterClose === 'function') afterClose();
+      };
+    },
+    [renderOverlay, reducedMotion, getHeaderRect, onRequestClose, onCloseComplete]
+  );
+
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e) => {
@@ -146,270 +187,275 @@ export default function ProfileSpotlight({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, triggerClose]);
 
-  useEffect(() => {
-    return () => {
-      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
-    };
-  }, []);
+  if (!renderOverlay && !isOpen) return null;
 
-  if (!isOpen && phase === 'closed') return null;
-
-  const handlePointerMove = (e) => {
-    if (phase !== 'open' || !cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({
-      rx: -ny * 10,
-      ry: nx * 12,
-    });
+  const handleMouseMove = (e) => {
+    if (!isFullyOpen || busyRef.current || !cardRef.current || reducedMotion) return;
+    const r = cardRef.current.getBoundingClientRect();
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+    const ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+    setTilt({ rx: Number((-ny * 5).toFixed(2)), ry: Number((nx * 5).toFixed(2)) });
   };
 
   const handleCopyEmail = async () => {
     try {
       await navigator.clipboard.writeText(portfolioConfig.links.email.address);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      setCopied(false);
+      // Fallback textarea copy
+      const ta = document.createElement('textarea');
+      ta.value = portfolioConfig.links.email.address;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch {}
+      document.body.removeChild(ta);
     }
+    setCopied(true);
+    if (onNotify) onNotify(`Copied ${portfolioConfig.links.email.address} to clipboard`, '#10B981');
+    window.setTimeout(() => setCopied(false), 2200);
   };
-
-  const handleLetsConnect = () => {
-    triggerClose();
-    window.setTimeout(() => {
-      const contactEl = document.getElementById('contact');
-      if (contactEl) contactEl.scrollIntoView({ behavior: 'smooth' });
-    }, 380);
-  };
-
-  const showFloatingClone = phase === 'entering' || phase === 'leaving';
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 no-print"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Gautam Verma Profile Spotlight"
-    >
-      {/* Frosted dark backdrop */}
-      <div
-        onClick={triggerClose}
-        className={`fixed inset-0 bg-[#0B0B0E]/72 backdrop-blur-md transition-opacity duration-300 ${
-          phase === 'leaving' ? 'opacity-0' : 'opacity-100'
-        }`}
-      />
-
+    <>
       {/* Flying FLIP Avatar Clone */}
-      {showFloatingClone && flyStyle && (
-        <div
-          style={{
-            position: 'fixed',
-            left: `${flyStyle.left}px`,
-            top: `${flyStyle.top}px`,
-            width: `${flyStyle.width}px`,
-            height: `${flyStyle.height}px`,
-            borderRadius: `${flyStyle.borderRadius}px`,
-            transition:
-              'left 0.36s cubic-bezier(0.22, 1, 0.36, 1), top 0.36s cubic-bezier(0.22, 1, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1), height 0.36s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.36s cubic-bezier(0.22, 1, 0.36, 1)',
-            zIndex: 75,
-            overflow: 'hidden',
-            boxShadow: '0 24px 60px rgba(99, 102, 241, 0.38)',
-          }}
-          className="pointer-events-none border border-[#6366F1]/50 bg-[#0B0B0E]"
-        >
-          <AvatarImage sizeClass="w-full h-full" roundedClass="rounded-none" textSizeClass="text-2xl" />
-        </div>
-      )}
-
-      {/* Centered Frosted-Obsidian Spotlight Card */}
       <div
-        ref={cardRef}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={() => setTilt({ rx: 0, ry: 0 })}
-        className={`relative z-[70] w-full max-w-[460px] rounded-3xl bg-[#111116]/92 backdrop-blur-2xl border border-white/15 text-[#F7F7F5] shadow-[0_30px_90px_rgba(0,0,0,0.65)] p-6 sm:p-7 transition-all duration-300 ${
-          phase === 'leaving'
-            ? 'opacity-0 scale-95'
-            : phase === 'entering'
-            ? 'opacity-100 scale-100'
-            : 'opacity-100 scale-100'
-        }`}
+        ref={flyCloneRef}
+        style={{
+          display: 'none',
+          position: 'fixed',
+          zIndex: 155,
+          pointerEvents: 'none',
+          overflow: 'hidden',
+          background: '#111113',
+          border: '2px solid rgba(255, 255, 255, 0.32)',
+          boxShadow: '0 24px 58px -12px rgba(91, 107, 255, 0.58), 0 0 0 4px rgba(91, 107, 255, 0.2)',
+        }}
+        aria-hidden="true"
       >
-        {/* Top bar */}
-        <div className="flex items-center justify-between mb-5">
-          <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-zinc-400">
-            <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
-            <span>{portfolioConfig.profile.status}</span>
-          </div>
+        <AvatarImage sizeClass="w-full h-full" roundedClass="rounded-none" textSizeClass="text-2xl" />
+      </div>
+
+      {/* Spotlight Overlay */}
+      <div
+        ref={overlayRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="spotlight-name"
+        onClick={(e) => {
+          if (e.target === overlayRef.current) triggerClose();
+        }}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
+        style={{
+          background: 'rgba(8, 8, 12, 0.72)',
+          backdropFilter: 'blur(18px)',
+          WebkitBackdropFilter: 'blur(18px)',
+          perspective: '1000px',
+          transition: 'opacity 0.35s ease',
+        }}
+        className="fixed inset-0 z-[140] p-4 sm:p-6 flex items-center justify-center overflow-y-auto no-print"
+      >
+        <div
+          ref={cardRef}
+          style={{
+            background:
+              'linear-gradient(155deg, rgba(22, 22, 30, 0.95) 0%, rgba(12, 12, 16, 0.97) 100%)',
+            border: '1px solid rgba(255, 255, 255, 0.14)',
+            boxShadow:
+              '0 38px 90px -20px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(91, 107, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.12)',
+            transformStyle: 'preserve-3d',
+            transition: 'opacity 0.32s ease, transform 0.22s ease-out',
+            transform: isFullyOpen
+              ? `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`
+              : undefined,
+          }}
+          className="relative w-full max-w-[445px] rounded-[32px] p-6 sm:p-7 text-[#F7F7F5] my-auto overflow-hidden"
+        >
+          {/* Ambient Halo */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full opacity-30 blur-3xl"
+            style={{
+              background: 'radial-gradient(circle, #5B6BFF 0%, #22D3EE 45%, transparent 72%)',
+            }}
+          />
+
+          {/* Close Cross */}
           <button
             type="button"
-            onClick={triggerClose}
-            aria-label="Close Profile Spotlight"
-            className="w-8 h-8 rounded-full border border-white/15 bg-white/5 hover:bg-white/15 flex items-center justify-center text-zinc-300 hover:text-white transition-colors cursor-pointer"
+            onClick={() => triggerClose()}
+            aria-label="Close profile spotlight"
+            className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-white/10 hover:bg-white hover:text-[#111113] border border-white/15 flex items-center justify-center text-sm font-bold text-white transition-all cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            ✕
           </button>
-        </div>
 
-        {/* Center 148x148 Levitating + 3D Tilting Portrait */}
-        <div className="flex flex-col items-center text-center">
-          <div
-            className="relative mb-5"
-            style={{
-              perspective: '900px',
-            }}
-          >
-            {/* Ambient Indigo Halo */}
-            <div className="absolute -inset-3 rounded-[28px] bg-[#6366F1]/25 blur-xl pointer-events-none" />
-
-            <div
-              ref={targetPortraitRef}
-              style={{
-                transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-                transition: 'transform 0.18s ease-out',
-              }}
-              className={`relative w-[148px] h-[148px] rounded-[22px] overflow-hidden border border-white/20 shadow-2xl ${
-                phase === 'open' ? 'animate-spotlight-bob' : ''
-              } ${showFloatingClone ? 'opacity-0' : 'opacity-100'}`}
-            >
-              <AvatarImage
-                sizeClass="w-[148px] h-[148px]"
-                roundedClass="rounded-[22px]"
-                textSizeClass="text-4xl"
+          <div className="relative z-10 flex flex-col items-center text-center pt-1">
+            {/* 148x148 Centerpiece Portrait Slot */}
+            <div className="relative mb-5">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-2 rounded-[30px] opacity-55 blur-md"
+                style={{
+                  background:
+                    'linear-gradient(135deg, rgba(91,107,255,0.6), rgba(34,211,238,0.45), rgba(16,185,129,0.35))',
+                }}
               />
+
+              <div
+                ref={slotRef}
+                className={`relative w-[136px] h-[136px] sm:w-[148px] sm:h-[148px] rounded-[26px] overflow-hidden bg-[#181820] border-2 border-white/25 shadow-2xl flex items-center justify-center ${
+                  isFullyOpen ? 'portrait-levitate' : ''
+                }`}
+              >
+                <AvatarImage
+                  sizeClass="w-full h-full"
+                  roundedClass="rounded-[24px]"
+                  textSizeClass="text-4xl"
+                />
+              </div>
+
+              {/* Bottom Availability Pill */}
+              <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0E0E10]/95 border border-[#10B981]/45 font-mono text-[10px] uppercase tracking-wider text-[#34D399] whitespace-nowrap shadow-lg">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10B981] opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#10B981]" />
+                </span>
+                {portfolioConfig.profile.status}
+              </span>
+            </div>
+
+            <h3 id="spotlight-name" className="font-display font-bold text-2xl sm:text-[26px] text-white mt-1">
+              {portfolioConfig.profile.name}
+            </h3>
+            <p className="font-mono text-xs text-[#22D3EE] mt-0.5">
+              Software Engineer · Full-Stack &amp; Backend
+            </p>
+            <p className="font-mono text-[11px] text-[#A1A1AA] mt-1">
+              Indore, India · B.Tech CSE 2026 (7.51 CGPA)
+            </p>
+
+            {/* Important Links Grid */}
+            <div className="w-full mt-5 pt-5 border-t border-white/10 text-left">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#A1A1AA] mb-2.5 px-1">
+                Important Links
+              </p>
+
+              <div className="grid grid-cols-2 gap-2">
+                <a
+                  href={portfolioConfig.links.github.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center justify-between gap-2 p-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 hover:border-[#5B6BFF]/60 transition-all"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-white">GitHub</p>
+                    <p className="font-mono text-[10px] text-[#A1A1AA] truncate">
+                      {portfolioConfig.links.github.handle}
+                    </p>
+                  </div>
+                  <span className="text-xs text-[#A5B4FC]">↗</span>
+                </a>
+
+                <a
+                  href={portfolioConfig.links.linkedin.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center justify-between gap-2 p-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 hover:border-[#22D3EE]/60 transition-all"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-white">LinkedIn</p>
+                    <p className="font-mono text-[10px] text-[#A1A1AA] truncate">
+                      {portfolioConfig.links.linkedin.handle}
+                    </p>
+                  </div>
+                  <span className="text-xs text-[#22D3EE]">↗</span>
+                </a>
+
+                <a
+                  href={portfolioConfig.links.geeksforgeeks.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center justify-between gap-2 p-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 hover:border-[#10B981]/60 transition-all"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-white">GeeksforGeeks</p>
+                    <p className="font-mono text-[10px] text-[#34D399] truncate">
+                      {portfolioConfig.links.geeksforgeeks.handle}
+                    </p>
+                  </div>
+                  <span className="text-xs text-[#34D399]">↗</span>
+                </a>
+
+                <a
+                  href={portfolioConfig.links.hackerrank.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center justify-between gap-2 p-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 hover:border-[#22D3EE]/60 transition-all"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-white">HackerRank</p>
+                    <p className="font-mono text-[10px] text-[#22D3EE] truncate">
+                      {portfolioConfig.links.hackerrank.handle}
+                    </p>
+                  </div>
+                  <span className="text-xs text-[#22D3EE]">↗</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  className="text-left flex items-center justify-between gap-2 p-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 hover:border-[#10B981]/60 transition-all cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-white">
+                      {copied ? 'Copied ✓' : 'Copy Email'}
+                    </p>
+                    <p className="font-mono text-[10px] text-[#A1A1AA] truncate">
+                      {portfolioConfig.links.email.address}
+                    </p>
+                  </div>
+                  <span className="text-xs text-[#34D399] shrink-0">⎘</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => triggerClose(() => onOpenResume())}
+                  className="text-left flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#5B6BFF]/20 hover:bg-[#5B6BFF]/35 border border-[#5B6BFF]/45 transition-all cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-white">Resume PDF</p>
+                    <p className="font-mono text-[10px] text-[#C7D2FE] truncate">ATS Print View</p>
+                  </div>
+                  <span className="text-xs text-[#C7D2FE] shrink-0">↓</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  triggerClose(() => {
+                    const el = document.getElementById('contact');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  })
+                }
+                className="btn-roll mt-3 w-full py-3.5 px-5 rounded-full bg-[#F7F7F5] hover:bg-[#5B6BFF] text-[#111113] hover:text-white text-xs sm:text-sm font-bold shadow-lg"
+              >
+                <span className="btn-roll-mask">
+                  <span className="btn-roll-label">Let&apos;s Connect</span>
+                  <span className="btn-roll-label btn-roll-label--clone" aria-hidden="true">
+                    Let&apos;s Connect
+                  </span>
+                </span>
+                <span aria-hidden="true">→</span>
+              </button>
             </div>
           </div>
-
-          <h2 className="font-display text-2xl font-bold tracking-tight">
-            {portfolioConfig.profile.name}
-          </h2>
-          <p className="text-sm text-zinc-300 mt-1">{portfolioConfig.profile.title}</p>
-
-          <div className="flex items-center gap-3 mt-2.5 text-xs font-mono text-zinc-400">
-            <span className="inline-flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-[#6366F1]" />
-              {portfolioConfig.profile.location}
-            </span>
-            <span>•</span>
-            <span>
-              {istTime} {portfolioConfig.profile.timezoneLabel}
-            </span>
-          </div>
-        </div>
-
-        {/* Social & Coding Profile Grid */}
-        <div className="grid grid-cols-2 gap-2.5 mt-6">
-          <a
-            href={portfolioConfig.links.github.url}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors text-xs"
-          >
-            <span className="inline-flex items-center gap-2 font-medium">
-              <GithubIcon className="w-4 h-4 text-[#6366F1]" />
-              GitHub
-            </span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />
-          </a>
-
-          <a
-            href={portfolioConfig.links.linkedin.url}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors text-xs"
-          >
-            <span className="inline-flex items-center gap-2 font-medium">
-              <LinkedinIcon className="w-4 h-4 text-[#6366F1]" />
-              LinkedIn
-            </span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />
-          </a>
-
-          <a
-            href={portfolioConfig.links.geeksforgeeks.url}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors text-xs"
-          >
-            <span className="inline-flex items-center gap-2 font-medium">
-              <Code2 className="w-4 h-4 text-[#10B981]" />
-              GeeksforGeeks
-            </span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />
-          </a>
-
-          <a
-            href={portfolioConfig.links.hackerrank.url}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors text-xs"
-          >
-            <span className="inline-flex items-center gap-2 font-medium">
-              <Terminal className="w-4 h-4 text-[#10B981]" />
-              HackerRank
-            </span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />
-          </a>
-        </div>
-
-        {/* One-Click Copy Email + Resume PDF + Let's Connect */}
-        <div className="mt-3 space-y-2.5">
-          <button
-            type="button"
-            onClick={handleCopyEmail}
-            className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors text-xs cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2 font-mono text-zinc-200 truncate">
-              <Mail className="w-4 h-4 text-[#6366F1] shrink-0" />
-              {portfolioConfig.links.email.address}
-            </span>
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#10B981] shrink-0">
-              {copied ? (
-                <>
-                  <Check className="w-3.5 h-3.5" />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5 text-zinc-400" />
-                  Copy
-                </>
-              )}
-            </span>
-          </button>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                triggerClose();
-                window.setTimeout(() => onOpenResume(), 380);
-              }}
-              className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 text-xs font-medium transition-colors cursor-pointer"
-            >
-              <FileText className="w-3.5 h-3.5 text-[#6366F1]" />
-              View Resume
-            </button>
-
-            <a
-              href={portfolioConfig.profile.resumePdfPath}
-              download={portfolioConfig.profile.resumeFileName}
-              className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 text-xs font-medium transition-colors"
-            >
-              <Download className="w-3.5 h-3.5 text-[#10B981]" />
-              Download PDF
-            </a>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleLetsConnect}
-            className="w-full py-3 rounded-xl bg-[#6366F1] hover:bg-[#5254E8] text-white text-xs font-mono uppercase tracking-wider font-semibold transition-colors cursor-pointer"
-          >
-            Let&apos;s Connect →
-          </button>
         </div>
       </div>
-    </div>
+    </>
   );
 }

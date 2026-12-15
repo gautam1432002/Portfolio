@@ -1,21 +1,20 @@
 @import "tailwindcss";
 
 :root {
+  --bg-gallery: #F4F4F1;
+  --bg-surface: #FFFFFF;
+  --bg-obsidian: #0E0E10;
+  --bg-obsidian-soft: #151519;
   --surface-light: #F4F4F1;
-  --surface-light-elevated: #FFFFFF;
-  --ink-light: #0B0B0E;
-  --ink-light-muted: #52525B;
-  --border-light: rgba(11, 11, 14, 0.12);
-
   --surface-dark: #0B0B0E;
-  --surface-dark-elevated: #141419;
-  --ink-dark: #F7F7F5;
-  --ink-dark-muted: #A1A1AA;
-  --border-dark: rgba(247, 247, 245, 0.12);
-
-  --accent-indigo: #6366F1;
-  --accent-indigo-soft: rgba(99, 102, 241, 0.16);
+  --ink-dark: #111113;
+  --ink-muted: #5C5C66;
+  --ink-light: #F7F7F5;
+  --ink-light-muted: #A1A1AA;
+  --accent-indigo: #5B6BFF;
+  --accent-cyan: #22D3EE;
   --accent-emerald: #10B981;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 
   --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
@@ -23,10 +22,14 @@
 }
 
 @layer base {
+  * {
+    box-sizing: border-box;
+  }
+
   html {
     scroll-behavior: smooth;
-    background-color: var(--surface-light);
-    color: var(--ink-light);
+    background-color: var(--bg-gallery);
+    color: var(--ink-dark);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -35,60 +38,111 @@
   body {
     margin: 0;
     overflow-x: hidden;
-    background-color: var(--surface-light);
-    color: var(--ink-light);
+    background-color: var(--bg-gallery);
+    color: var(--ink-dark);
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.03em;
+    letter-spacing: -0.04em;
   }
 
-  code, pre, .font-mono {
+  code, pre, .font-mono, .font-mono-tech {
     font-family: var(--font-mono);
   }
 }
 
-/* Custom sleek scrollbar */
+/* Subtle Editorial Film Noise Overlay */
+.noise-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  opacity: 0.025;
+  background-image: radial-gradient(#000 0.65px, transparent 0.65px);
+  background-size: 6px 6px;
+}
+
+/* Studio Blueprint Dot Grid */
+.studio-dots {
+  background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.085) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+/* Custom Dark Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0B0B0E;
+  background: #0E0E10;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(99, 102, 241, 0.45);
+  background: rgba(91, 107, 255, 0.45);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(99, 102, 241, 0.8);
+  background: rgba(91, 107, 255, 0.8);
 }
 
-/* Dual-label vertical kinetic roll button */
+.dark-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.dark-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dark-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+}
+
+/* Signature Dual-Label Stacked Vertical Rolling Button (.btn-roll) */
 .btn-roll {
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
   overflow: hidden;
-  line-height: 1.15;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.3s var(--ease-out-expo), background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.btn-roll:active {
+  transform: scale(0.97);
+}
+
+.btn-roll-mask {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  height: 1.32em;
+  line-height: 1.32em;
+  overflow: hidden;
 }
 
 .btn-roll-track {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   flex-direction: column;
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
+  height: 1.32em;
+  line-height: 1.32em;
+  overflow: hidden;
 }
 
+.btn-roll-label,
 .btn-roll-item {
   display: block;
   white-space: nowrap;
+  transition: transform 0.42s var(--ease-out-expo);
+  will-change: transform;
 }
 
+.btn-roll-label--clone,
 .btn-roll-clone {
   position: absolute;
   top: 100%;
@@ -96,106 +150,132 @@
   width: 100%;
 }
 
-.group:hover .btn-roll-track,
-.btn-roll:hover .btn-roll-track {
+.btn-roll:hover .btn-roll-label,
+.btn-roll:focus-visible .btn-roll-label,
+.group:hover .btn-roll-label,
+.btn-roll:hover .btn-roll-item,
+.group:hover .btn-roll-item {
   transform: translateY(-100%);
 }
 
-/* Gentle levitation bob for FLIP Profile Spotlight */
-@keyframes spotlight-bob {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
+/* Hero Kinetic Role Ticker */
+.role-ticker-win {
+  display: inline-block;
+  height: 1.5em;
+  line-height: 1.5em;
+  overflow: hidden;
+  vertical-align: middle;
 }
 
-.animate-spotlight-bob {
-  animation: spotlight-bob 4.4s ease-in-out infinite;
+.role-ticker-track {
+  display: flex;
+  flex-direction: column;
+  animation: roleCycle 12s var(--ease-out-expo) infinite;
 }
 
-/* Docking pulse when FLIP returns to header */
-@keyframes dock-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.65);
-    transform: scale(1.08);
-  }
-  70% {
-    box-shadow: 0 0 0 12px rgba(99, 102, 241, 0);
-    transform: scale(0.98);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(99, 102, 241, 0);
-    transform: scale(1);
-  }
+@keyframes roleCycle {
+  0%, 14%   { transform: translateY(0%); }
+  20%, 34%  { transform: translateY(-16.666%); }
+  40%, 54%  { transform: translateY(-33.333%); }
+  60%, 74%  { transform: translateY(-50%); }
+  80%, 94%  { transform: translateY(-66.666%); }
+  100%      { transform: translateY(-83.333%); }
 }
 
-.animate-dock-pulse {
-  animation: dock-pulse 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+/* Levitation Bob for FLIP Profile Spotlight */
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-7px); }
 }
 
-/* Infinite kinetic marquee */
-@keyframes marquee-scroll-left {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
+.portrait-levitate {
+  animation: gentleFloat 3.6s ease-in-out infinite;
 }
 
-@keyframes marquee-scroll-right {
-  0% {
-    transform: translate3d(-50%, 0, 0);
-  }
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
+/* Docking Pulse when FLIP returns to header */
+@keyframes dockPulse {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(91, 107, 255, 0.55); }
+  45%  { transform: scale(1.18); box-shadow: 0 0 0 10px rgba(91, 107, 255, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(91, 107, 255, 0); }
 }
 
-.marquee-track-left {
+.avatar-dock-pulse {
+  animation: dockPulse 0.44s var(--ease-out-expo);
+}
+
+/* Dual-Row Infinite Kinetic Marquee */
+.marquee-track {
   display: flex;
   width: max-content;
-  animation: marquee-scroll-left 34s linear infinite;
+  will-change: transform;
 }
 
-.marquee-track-right {
-  display: flex;
-  width: max-content;
-  animation: marquee-scroll-right 38s linear infinite;
+.marquee-left {
+  animation: marqueeL 30s linear infinite;
 }
 
-.marquee-wrap:hover .marquee-track-left,
-.marquee-wrap:hover .marquee-track-right {
+.marquee-right {
+  animation: marqueeR 34s linear infinite;
+}
+
+.marquee-wrap:hover .marquee-track {
   animation-play-state: paused;
 }
 
-/* Subtle Swiss editorial grid pattern */
-.bg-swiss-grid-light {
-  background-image:
-    linear-gradient(to right, rgba(11, 11, 14, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(11, 11, 14, 0.045) 1px, transparent 1px);
-  background-size: 48px 48px;
+@keyframes marqueeL {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
 }
 
-.bg-swiss-grid-dark {
-  background-image:
-    linear-gradient(to right, rgba(247, 247, 245, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(247, 247, 245, 0.05) 1px, transparent 1px);
-  background-size: 48px 48px;
+@keyframes marqueeR {
+  0%   { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
 }
 
-/* Respect reduced motion where requested */
+/* Bento Card Hover */
+.bento-card {
+  transition: transform 0.38s var(--ease-out-expo), border-color 0.25s ease, box-shadow 0.38s var(--ease-out-expo);
+}
+.bento-card:hover {
+  transform: translateY(-4px);
+  border-color: #111113;
+  box-shadow: 0 20px 42px -18px rgba(14, 14, 16, 0.16);
+}
+
+/* Menu Curtain Clip-Path Transition */
+.menu-curtain {
+  clip-path: inset(0 0 100% 0);
+  pointer-events: none;
+  transition: clip-path 0.62s var(--ease-out-expo);
+}
+.menu-curtain.is-open {
+  clip-path: inset(0 0 0% 0);
+  pointer-events: auto;
+}
+
+.menu-portrait-glow {
+  box-shadow:
+    0 20px 50px -12px rgba(91, 107, 255, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+/* Studio Device Frame Smooth Aspect Morph */
+.studio-frame-transition {
+  transition: width 0.5s var(--ease-out-expo), height 0.5s var(--ease-out-expo);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+/* Respect Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track-left,
-  .marquee-track-right,
-  .animate-spotlight-bob {
+  .role-ticker-track,
+  .marquee-left,
+  .marquee-right,
+  .portrait-levitate {
     animation: none !important;
   }
 }
 
-/* ATS Resume clean print rules */
+/* ATS Printable Resume Stylesheet */
 @media print {
   @page {
     size: A4;
@@ -204,14 +284,15 @@
 
   body {
     background: #ffffff !important;
-    color: #0b0b0e !important;
+    color: #111113 !important;
   }
 
   body > #root > :not(.resume-print-portal) {
     display: none !important;
   }
 
-  .no-print {
+  .no-print,
+  .noise-overlay {
     display: none !important;
   }
 
@@ -233,6 +314,6 @@
     margin: 0 !important;
     border-radius: 0 !important;
     background: #ffffff !important;
-    color: #0b0b0e !important;
+    color: #111113 !important;
   }
 }

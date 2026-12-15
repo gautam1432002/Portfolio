@@ -1,12 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FileText } from 'lucide-react';
 import { portfolioConfig } from '../data/portfolioConfig';
 import AvatarImage from './AvatarImage';
 
+const HEADER_NAV_LINKS = [
+  { href: '#studio', label: 'Projects' },
+  { href: '#skills', label: 'Skills' },
+  { href: '#track-record', label: 'Track Record' },
+  { href: '#contact', label: 'Contact' },
+];
+
 /**
  * Scroll-Aware Adaptive Floating Pill Header
- * Samples [data-header-theme="light" | "dark"] beneath the pill via requestAnimationFrame
- * and transitions glass, ink, borders, and controls over 0.35s.
+ * Samples [data-header-theme="light" | "dark"] at probeY=44 via requestAnimationFrame
+ * and smoothly transitions pill glass, ink, borders, and CTA contrast over 0.35s.
  */
 export default function AdaptiveHeader({
   isMenuOpen,
@@ -21,31 +27,25 @@ export default function AdaptiveHeader({
   const [isPulsing, setIsPulsing] = useState(false);
   const headerRef = useRef(null);
 
-  // Trigger subtle docking pulse when Spotlight returns avatar to header
   useEffect(() => {
     if (!dockPulseKey) return;
     setIsPulsing(true);
-    const id = window.setTimeout(() => setIsPulsing(false), 600);
+    const id = window.setTimeout(() => setIsPulsing(false), 480);
     return () => window.clearTimeout(id);
   }, [dockPulseKey]);
 
-  // requestAnimationFrame-throttled section theme detection
   useEffect(() => {
     let rafPending = false;
 
     const evaluateTheme = () => {
       rafPending = false;
-      const headerEl = headerRef.current;
-      const probeY = headerEl
-        ? headerEl.getBoundingClientRect().top + headerEl.getBoundingClientRect().height / 2
-        : 44;
-
+      const probeY = 44;
       const themedSections = document.querySelectorAll('[data-header-theme]');
       let activeTheme = 'light';
 
       for (const sec of themedSections) {
         const rect = sec.getBoundingClientRect();
-        if (rect.top <= probeY && rect.bottom >= probeY) {
+        if (rect.top <= probeY && rect.bottom > probeY) {
           activeTheme = sec.getAttribute('data-header-theme') || 'light';
           break;
         }
@@ -70,94 +70,116 @@ export default function AdaptiveHeader({
     };
   }, []);
 
-  const effectiveTheme = isMenuOpen ? 'dark' : detectedTheme;
-  const isDark = effectiveTheme === 'dark';
+  const isDark = isMenuOpen || detectedTheme === 'dark';
 
-  const scrollToTop = () => {
+  const scrollToTop = (e) => {
+    e.preventDefault();
     if (isMenuOpen) onToggleMenu(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <header className="fixed top-4 left-0 right-0 z-50 flex justify-center px-3 sm:px-6 pointer-events-none no-print">
-      <div
-        ref={headerRef}
-        className={`pointer-events-auto flex items-center justify-between gap-2 sm:gap-5 px-2.5 sm:px-3.5 py-2 rounded-2xl border backdrop-blur-xl transition-all duration-[350ms] ease-out shadow-lg w-full max-w-[880px] ${
+    <header
+      ref={headerRef}
+      className="fixed top-[14px] left-0 right-0 z-[100] px-[14px] pointer-events-none no-print"
+    >
+      <nav
+        aria-label="Primary Navigation"
+        className={`pointer-events-auto max-w-[1280px] mx-auto flex items-center justify-between gap-2 rounded-full px-2.5 py-2 backdrop-blur-[18px] transition-all duration-[350ms] ease-out ${
           isDark
-            ? 'bg-[#0B0B0E]/82 text-[#F7F7F5] border-white/15 shadow-black/45'
-            : 'bg-[#F4F4F1]/82 text-[#0B0B0E] border-black/10 shadow-black/8'
+            ? 'bg-[#101014]/84 text-[#F7F7F5] border border-white/15 shadow-[0_18px_44px_-14px_rgba(0,0,0,0.65)]'
+            : 'bg-[#F4F4F1]/82 text-[#111113] border border-[#0E0E10]/11 shadow-[0_14px_36px_-14px_rgba(14,14,16,0.14)]'
         }`}
       >
-        {/* Left: Avatar FLIP Trigger + Name/Status Scroll-to-Top */}
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        {/* Left: Avatar FLIP Trigger + Brand Scroll-to-Top Link */}
+        <div className="flex items-center gap-2 pl-0.5 min-w-0">
           <button
             ref={avatarButtonRef}
             type="button"
             onClick={onOpenSpotlight}
-            aria-label="Open Gautam Verma Profile Spotlight"
-            title="Open Profile Spotlight"
-            className={`relative shrink-0 w-[38px] h-[38px] rounded-[11px] overflow-hidden border transition-all duration-[350ms] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${
-              isDark ? 'border-white/20 hover:border-[#6366F1]' : 'border-black/15 hover:border-[#6366F1]'
-            } ${isSpotlightOpen ? 'opacity-0 scale-90' : 'opacity-100 scale-100'} ${
-              isPulsing ? 'animate-dock-pulse' : ''
+            title="Click to open Gautam Verma's quick profile & links"
+            aria-label="Open Gautam Verma floating profile and important links"
+            aria-haspopup="dialog"
+            className={`relative shrink-0 w-[38px] h-[38px] rounded-[11px] overflow-hidden bg-[#111113] flex items-center justify-center cursor-pointer transition-all duration-[350ms] hover:scale-[1.08] hover:border-[#5B6BFF] focus:outline-none ${
+              isDark
+                ? 'border-[1.5px] border-white/35 shadow-[0_0_0_1px_rgba(255,255,255,0.12)] hover:shadow-[0_0_0_3px_rgba(91,107,255,0.32)]'
+                : 'border-[1.5px] border-[#0E0E10]/16 hover:shadow-[0_0_0_3px_rgba(91,107,255,0.24)]'
+            } ${isSpotlightOpen ? 'opacity-0' : 'opacity-100'} ${
+              isPulsing ? 'avatar-dock-pulse' : ''
             }`}
           >
             <AvatarImage
               sizeClass="w-[38px] h-[38px]"
               roundedClass="rounded-[10px]"
-              textSizeClass="text-xs"
+              textSizeClass="text-sm"
             />
           </button>
 
-          <div
-            className={`h-6 w-px shrink-0 transition-colors duration-[350ms] ${
-              isDark ? 'bg-white/12' : 'bg-black/12'
-            }`}
-          />
-
-          <button
-            type="button"
+          <a
+            href="#top"
             onClick={scrollToTop}
-            aria-label="Scroll to top"
-            className="text-left min-w-0 cursor-pointer group focus:outline-none"
+            className="flex flex-col leading-tight px-1.5 py-0.5 rounded-xl min-w-0"
           >
-            <div className="flex items-center gap-2">
-              <span className="font-display font-semibold text-sm sm:text-[15px] tracking-tight truncate">
-                {portfolioConfig.profile.name}
-              </span>
-              <span className="hidden md:inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#10B981]/12 text-[#10B981] border border-[#10B981]/25">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-                {portfolioConfig.profile.status}
-              </span>
-            </div>
-            <div
-              className={`font-mono text-[10px] sm:text-[11px] truncate transition-colors duration-[350ms] ${
-                isDark ? 'text-zinc-400' : 'text-zinc-600'
+            <span
+              className={`font-display font-bold text-sm sm:text-[15px] truncate transition-colors duration-[350ms] ${
+                isDark ? 'text-[#F7F7F5]' : 'text-[#111113]'
               }`}
             >
-              {portfolioConfig.brand.tagline} • {portfolioConfig.profile.location}
-            </div>
-          </button>
+              {portfolioConfig.profile.name}
+            </span>
+            <span
+              className={`hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] truncate transition-colors duration-[350ms] ${
+                isDark ? 'text-[#B4B4BE]' : 'text-[#5C5C66]'
+              }`}
+            >
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10B981] opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#10B981]" />
+              </span>
+              <span>
+                {portfolioConfig.profile.status} · {portfolioConfig.profile.shortLocation}
+              </span>
+            </span>
+          </a>
         </div>
 
-        {/* Right: Resume Button + Animated Menu Toggle */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Center Quick Nav Links (Desktop) */}
+        <div className="hidden lg:flex items-center gap-1">
+          {HEADER_NAV_LINKS.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className={`btn-roll px-3.5 py-2 rounded-full text-sm font-medium transition-colors duration-300 ${
+                isDark
+                  ? 'text-[#D4D4DC] hover:text-white hover:bg-white/10'
+                  : 'text-[#52525B] hover:text-[#111113] hover:bg-[#0E0E10]/6'
+              }`}
+            >
+              <span className="btn-roll-mask">
+                <span className="btn-roll-label">{item.label}</span>
+                <span className="btn-roll-label btn-roll-label--clone" aria-hidden="true">
+                  {item.label}
+                </span>
+              </span>
+            </a>
+          ))}
+        </div>
+
+        {/* Right Controls: Resume PDF CTA + Animated Menu Toggle */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={onOpenResume}
-            className={`group inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono uppercase tracking-wider border transition-all duration-[350ms] cursor-pointer ${
+            className={`btn-roll px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-colors duration-[350ms] ${
               isDark
-                ? 'border-white/15 bg-white/5 hover:bg-white/12 text-[#F7F7F5]'
-                : 'border-black/12 bg-black/4 hover:bg-black/10 text-[#0B0B0E]'
+                ? 'bg-[#F7F7F5] text-[#111113] hover:bg-[#5B6BFF] hover:text-white'
+                : 'bg-[#111113] text-[#F7F7F5] hover:bg-[#5B6BFF] hover:text-white'
             }`}
           >
-            <FileText className="w-3.5 h-3.5 text-[#6366F1]" />
-            <span className="btn-roll">
-              <span className="btn-roll-track">
-                <span className="btn-roll-item">Resume</span>
-                <span className="btn-roll-item btn-roll-clone" aria-hidden="true">
-                  Resume
-                </span>
+            <span className="btn-roll-mask">
+              <span className="btn-roll-label">Resume PDF</span>
+              <span className="btn-roll-label btn-roll-label--clone" aria-hidden="true">
+                Resume PDF
               </span>
             </span>
           </button>
@@ -167,40 +189,33 @@ export default function AdaptiveHeader({
             onClick={() => onToggleMenu(!isMenuOpen)}
             aria-expanded={isMenuOpen}
             aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className={`group inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-mono uppercase tracking-wider transition-all duration-[350ms] cursor-pointer ${
+            className={`btn-roll px-3.5 py-2.5 rounded-full text-xs sm:text-sm font-semibold border transition-colors duration-[350ms] ${
               isDark
-                ? 'bg-[#F7F7F5] text-[#0B0B0E] hover:bg-[#6366F1] hover:text-white'
-                : 'bg-[#0B0B0E] text-[#F7F7F5] hover:bg-[#6366F1] hover:text-white'
+                ? 'bg-white/10 hover:bg-white/18 text-[#F7F7F5] border-white/16'
+                : 'bg-[#0E0E10]/6 hover:bg-[#0E0E10]/12 text-[#111113] border-[#0E0E10]/10'
             }`}
           >
-            <span className="btn-roll hidden sm:inline-flex">
-              <span className="btn-roll-track">
-                <span className="btn-roll-item">{isMenuOpen ? 'Close' : 'Menu'}</span>
-                <span className="btn-roll-item btn-roll-clone" aria-hidden="true">
-                  {isMenuOpen ? 'Close' : 'Menu'}
-                </span>
-              </span>
+            <span className="flex flex-col gap-[3.5px] w-3.5" aria-hidden="true">
+              <span
+                className={`block h-[1.5px] w-full transition-all duration-300 ${
+                  isDark ? 'bg-[#F7F7F5]' : 'bg-[#111113]'
+                } ${isMenuOpen ? 'translate-y-[2.5px] rotate-45' : ''}`}
+              />
+              <span
+                className={`block h-[1.5px] w-full transition-all duration-300 ${
+                  isDark ? 'bg-[#F7F7F5]' : 'bg-[#111113]'
+                } ${isMenuOpen ? '-translate-y-[2.5px] -rotate-45' : ''}`}
+              />
             </span>
-            <span className="relative w-4 h-3 flex flex-col justify-between">
-              <span
-                className={`block h-[1.5px] w-full bg-current transition-transform duration-300 origin-center ${
-                  isMenuOpen ? 'translate-y-[5px] rotate-45' : ''
-                }`}
-              />
-              <span
-                className={`block h-[1.5px] w-full bg-current transition-opacity duration-200 ${
-                  isMenuOpen ? 'opacity-0' : 'opacity-100'
-                }`}
-              />
-              <span
-                className={`block h-[1.5px] w-full bg-current transition-transform duration-300 origin-center ${
-                  isMenuOpen ? '-translate-y-[5.5px] -rotate-45' : ''
-                }`}
-              />
+            <span className="btn-roll-mask hidden sm:inline-flex">
+              <span className="btn-roll-label">{isMenuOpen ? 'Close' : 'Menu'}</span>
+              <span className="btn-roll-label btn-roll-label--clone" aria-hidden="true">
+                {isMenuOpen ? 'Close' : 'Menu'}
+              </span>
             </span>
           </button>
         </div>
-      </div>
+      </nav>
     </header>
   );
 }

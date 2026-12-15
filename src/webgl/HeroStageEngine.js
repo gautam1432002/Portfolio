@@ -6,7 +6,9 @@ export const HERO_LAYOUTS = ['carousel', 'stack', 'orbital', 'flythrough'];
 
 /**
  * Hero 3D Stage Engine
- * Renders morphable 3D project cards with damped mouse parallax and two-pass GLSL post-processing.
+ * Renders 6 high-DPI project cards inside an obsidian fogged 3D stage with
+ * 4 morphable spatial layouts (carousel, stack, orbital grid, flythrough),
+ * glowing card bezels, orbital ring, damped mouse parallax, and two-pass GLSL FX.
  */
 export class HeroStageEngine extends BaseStageEngine {
   constructor(container, projects = [], options = {}) {
@@ -19,29 +21,31 @@ export class HeroStageEngine extends BaseStageEngine {
   }
 
   setupScene() {
-    this.camera.position.set(0, 0.1, 7.6);
+    this.scene.background = new THREE.Color('#0E0E10');
+    this.scene.fog = new THREE.Fog('#0E0E10', 10, 23);
+
+    const w = this.container?.clientWidth || 800;
+    this.camera.position.set(0, 0.1, w < 640 ? 10.6 : 8.5);
 
     const ambient = new THREE.AmbientLight('#ffffff', 0.9);
-    const keyLight = new THREE.DirectionalLight('#6366F1', 1.1);
-    keyLight.position.set(4, 5, 6);
-    this.scene.add(ambient, keyLight);
+    this.scene.add(ambient);
 
     this.stageGroup = new THREE.Group();
     this.scene.add(this.stageGroup);
 
-    // Subtle geometric orbital ring for spatial depth
-    const ringGeo = new THREE.TorusGeometry(3.55, 0.012, 12, 96);
+    // Orbital torus ring
+    const ringGeo = new THREE.TorusGeometry(5.1, 0.018, 16, 100);
     const ringMat = new THREE.MeshBasicMaterial({
-      color: '#6366F1',
+      color: '#5B6BFF',
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.35,
     });
     this.ambientRing = new THREE.Mesh(ringGeo, ringMat);
-    this.ambientRing.rotation.x = Math.PI * 0.42;
+    this.ambientRing.rotation.x = Math.PI * 0.44;
     this.stageGroup.add(this.ambientRing);
 
-    const cardGeo = new THREE.PlaneGeometry(2.85, 1.78, 1, 1);
-    const borderGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(2.89, 1.82, 0.02));
+    const cardGeo = new THREE.PlaneGeometry(2.55, 1.6);
+    const bezelGeo = new THREE.PlaneGeometry(2.68, 1.73);
 
     this.projects.forEach((project, idx) => {
       const texture = createProjectTexture(project);
@@ -50,29 +54,34 @@ export class HeroStageEngine extends BaseStageEngine {
         side: THREE.DoubleSide,
       });
 
-      const group = new THREE.Group();
-      const mesh = new THREE.Mesh(cardGeo, cardMat);
-      group.add(mesh);
-
-      const borderMat = new THREE.LineBasicMaterial({
-        color: project.accent || '#6366F1',
+      const bezelMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(project.accent || '#5B6BFF'),
         transparent: true,
-        opacity: 0.5,
+        opacity: 0.38,
+        side: THREE.DoubleSide,
       });
-      const border = new THREE.LineSegments(borderGeo, borderMat);
-      border.position.z = -0.01;
-      group.add(border);
 
-      group.userData = {
-        index: idx,
-        targetPos: new THREE.Vector3(),
-        targetRot: new THREE.Euler(),
-        targetScale: 1,
-      };
+      const holder = new THREE.Group();
+      const bezel = new THREE.Mesh(bezelGeo, bezelMat);
+      bezel.position.z = -0.02;
+      holder.add(bezel);
 
-      this.stageGroup.add(group);
-      this.cards.push(group);
+      const screen = new THREE.Mesh(cardGeo, cardMat);
+      holder.add(screen);
+
+      holder.userData = { index: idx };
+      this.stageGroup.add(holder);
+      this.cards.push(holder);
     });
+  }
+
+  resize() {
+    super.resize();
+    if (this.camera && this.container) {
+      const w = this.container.clientWidth || 800;
+      this.camera.position.z = w < 640 ? 10.6 : 8.5;
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   setLayout(layout) {
@@ -87,78 +96,71 @@ export class HeroStageEngine extends BaseStageEngine {
     const count = this.cards.length || 1;
 
     // Damped mouse parallax on the stage rig
-    const targetRotY = this.pointer.x * 0.24;
-    const targetRotX = -this.pointer.y * 0.16;
-    this.stageGroup.rotation.y += (targetRotY - this.stageGroup.rotation.y) * 0.08;
-    this.stageGroup.rotation.x += (targetRotX - this.stageGroup.rotation.x) * 0.08;
+    const targetRotY = this.pointer.x * 0.42;
+    const targetRotX = this.pointer.y * 0.24 + 0.04;
+    this.stageGroup.rotation.y += (targetRotY - this.stageGroup.rotation.y) * 0.065;
+    this.stageGroup.rotation.x += (targetRotX - this.stageGroup.rotation.x) * 0.065;
 
     if (this.ambientRing) {
-      this.ambientRing.rotation.z = elapsed * 0.12;
-      this.ambientRing.scale.setScalar(
-        this.layout === 'flythrough' ? 1.18 : 1.0
-      );
+      this.ambientRing.rotation.z = elapsed * 0.1;
     }
 
-    const lerpSpeed = Math.min(1, delta * 5.2);
+    const lp = Math.min(1, delta * 5.2);
 
-    this.cards.forEach((card, i) => {
-      const { targetPos, targetRot } = card.userData;
-      let targetScale = 1;
+    this.cards.forEach((c, i) => {
+      let tx = 0;
+      let ty = 0;
+      let tz = 0;
+      let rx = 0;
+      let ry = 0;
+      let rz = 0;
+      let sc = 1;
 
       if (this.layout === 'carousel') {
-        const angle = (i / count) * Math.PI * 2 + elapsed * 0.26;
-        const radiusX = 2.65;
-        const radiusZ = 1.65;
-        targetPos.set(
-          Math.sin(angle) * radiusX,
-          Math.sin(elapsed * 0.9 + i * 1.4) * 0.16,
-          Math.cos(angle) * radiusZ - 0.35
-        );
-        targetRot.set(0, Math.sin(angle) * 0.34, 0);
-        targetScale = THREE.MathUtils.mapLinear(targetPos.z, -2, 1.3, 0.78, 1.06);
+        const a = (i / count) * Math.PI * 2 + elapsed * 0.36;
+        tx = Math.sin(a) * 3.7;
+        ty = Math.sin(elapsed * 1.3 + i) * 0.26;
+        tz = Math.cos(a) * 3.7;
+        ry = a;
       } else if (this.layout === 'stack') {
-        const centered = i - (count - 1) / 2;
-        const wave = Math.sin(elapsed * 1.15 + i * 0.7) * 0.08;
-        targetPos.set(centered * 0.92, -centered * 0.22 + wave, -Math.abs(centered) * 0.75 + 0.5);
-        targetRot.set(0.06, -0.28 + centered * 0.05, centered * -0.025);
-        targetScale = 1.04 - Math.abs(centered) * 0.08;
+        const ph = (elapsed * 0.16 + i / count) % 1;
+        const arc = Math.sin(ph * Math.PI);
+        tx = Math.sin(ph * Math.PI * 2) * 1.4;
+        ty = (arc - 0.5) * 1.1;
+        tz = (ph - 0.5) * 6.0;
+        rx = (1 - arc) * 0.2;
+        ry = Math.cos(ph * Math.PI * 2) * 0.24;
+        sc = 0.78 + arc * 0.36;
       } else if (this.layout === 'orbital') {
-        const col = i % 2 === 0 ? -1 : 1;
-        const row = i < 2 ? 1 : -1;
-        targetPos.set(
-          col * 1.62 + Math.sin(elapsed * 0.7 + i) * 0.08,
-          row * 1.06 + Math.cos(elapsed * 0.8 + i) * 0.08,
-          Math.sin(elapsed * 0.9 + i * 1.5) * 0.35
-        );
-        targetRot.set(row * 0.08, -col * 0.16, 0);
-        targetScale = 0.88;
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        tx = (col - 1) * 3.05;
+        ty = (0.5 - row) * 2.1 + Math.sin(elapsed * 1.5 + i) * 0.12;
+        tz = Math.cos(elapsed + i) * 0.45;
+        ry = (1 - col) * 0.16;
       } else if (this.layout === 'flythrough') {
-        const span = 8.4;
-        const rawZ = ((i / count) * span + elapsed * 1.15) % span;
-        const z = rawZ - 5.4; // -5.4 to +3.0
-        const side = i % 2 === 0 ? -1 : 1;
-        targetPos.set(
-          side * (1.28 + Math.sin(i * 1.9) * 0.35),
-          (i % 3 - 1) * 0.45 + Math.sin(elapsed + i) * 0.12,
-          z
-        );
-        targetRot.set(0, -side * 0.24, side * 0.03);
-        targetScale = THREE.MathUtils.clamp(THREE.MathUtils.mapLinear(z, -5.4, 2.5, 0.55, 1.08), 0.55, 1.1);
+        const pr = (elapsed * 0.28 + i / count) % 1;
+        const sp = i * 1.05 + elapsed * 0.45;
+        tx = Math.cos(sp) * 2.1;
+        ty = Math.sin(sp) * 1.2;
+        tz = -8.8 + pr * 14.2;
+        sc = 0.45 + Math.sin(pr * Math.PI) * 0.7;
       }
 
-      card.position.lerp(targetPos, lerpSpeed);
-      card.rotation.x += (targetRot.x - card.rotation.x) * lerpSpeed;
-      card.rotation.y += (targetRot.y - card.rotation.y) * lerpSpeed;
-      card.rotation.z += (targetRot.z - card.rotation.z) * lerpSpeed;
-      const nextScale = card.scale.x + (targetScale - card.scale.x) * lerpSpeed;
-      card.scale.setScalar(nextScale);
+      c.position.x += (tx - c.position.x) * lp;
+      c.position.y += (ty - c.position.y) * lp;
+      c.position.z += (tz - c.position.z) * lp;
+      c.rotation.x += (rx - c.rotation.x) * lp;
+      c.rotation.y += (ry - c.rotation.y) * lp;
+      c.rotation.z += (rz - c.rotation.z) * lp;
+      c.scale.setScalar(c.scale.x + (sc - c.scale.x) * lp);
     });
   }
 
   draw2DFallback(canvas) {
     if (!this.projects.length) return;
     const width = Math.max(this.container?.clientWidth || 800, 320);
-    const height = Math.max(this.container?.clientHeight || 480, 260);
+    const height = Math.max(this.container?.clientHeight || 460, 260);
     drawProjectCardOnCanvas(canvas, this.projects[0], width, height);
   }
 }

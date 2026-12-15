@@ -1,17 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Camera,
-  Cpu,
-  ExternalLink,
-  Film,
-  ImagePlus,
-  RotateCcw,
-  Sliders,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Film, ImagePlus, Trash2 } from 'lucide-react';
 import { portfolioConfig } from '../data/portfolioConfig';
-import { StudioStageEngine } from '../webgl/StudioStageEngine';
+import { ASPECT_PRESETS, StudioStageEngine } from '../webgl/StudioStageEngine';
 
 const STUDIO_SHADERS = [
   { id: 'clean', label: 'Clean' },
@@ -23,12 +13,13 @@ const STUDIO_SHADERS = [
 const ASPECT_RATIOS = ['16:9', '4:5', '1:1', '9:16'];
 
 /**
- * Interactive 3-Column Project Studio (Obsidian Studio Dark Surface)
- * Left: Category filter + project list
- * Center: Drag-to-orbit WebGL showcase + aspect ratio + GLSL shaders + FileReader drop + PNG/WebM export
- * Right: System architecture pipeline + stack + Case Study drawer trigger
+ * Interactive 3-Column Project Studio ("02 / PROJECT STUDIO")
+ * Left rail: Project selector + category filter pills
+ * Center viewport: 3D Metallic Device Chassis with aspect-ratio frame morphing, GLSL FX,
+ *   drag-to-orbit, FileReader custom image test, Snapshot PNG & 4s WebM MediaRecorder export
+ * Right inspector: Tech stack, horizontal pipeline, key features, Case Study & GitHub CTAs
  */
-export default function ProjectStudio({ onOpenCaseStudy }) {
+export default function ProjectStudio({ onOpenCaseStudy, onNotify }) {
   const projects = portfolioConfig.projects;
 
   const categories = useMemo(() => {
@@ -40,10 +31,10 @@ export default function ProjectStudio({ onOpenCaseStudy }) {
   const [selectedId, setSelectedId] = useState(projects[0]?.id || '');
   const [aspectRatio, setAspectRatio] = useState('16:9');
   const [shader, setShader] = useState('clean');
+  const [frameDim, setFrameDim] = useState({ width: 440, height: 248 });
   const [customImageName, setCustomImageName] = useState('');
   const [isDragOver, setIsDragOver] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
-  const [statusMessage, setStatusMessage] = useState('');
 
   const filteredProjects = useMemo(() => {
     if (activeCategory === 'All') return projects;
@@ -58,11 +49,33 @@ export default function ProjectStudio({ onOpenCaseStudy }) {
     );
   }, [filteredProjects, selectedId, projects]);
 
+  const frameParentRef = useRef(null);
   const viewportRef = useRef(null);
   const engineRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  // Initialize Studio WebGL Engine
+  const computeFrameDimensions = useCallback((ratioStr) => {
+    const preset = ASPECT_PRESETS[ratioStr] || ASPECT_PRESETS['16:9'];
+    const asp = preset.ratio;
+    const parentW = frameParentRef.current?.clientWidth || 460;
+    const maxW = Math.min(Math.max(parentW - 12, 240), 480);
+    const maxH = window.innerWidth < 640 ? 310 : 395;
+    let w = maxW;
+    let h = w / asp;
+    if (h > maxH) {
+      h = maxH;
+      w = h * asp;
+    }
+    return { width: Math.round(w), height: Math.round(h) };
+  }, []);
+
+  useEffect(() => {
+    const updateDim = () => setFrameDim(computeFrameDimensions(aspectRatio));
+    updateDim();
+    window.addEventListener('resize', updateDim);
+    return () => window.removeEventListener('resize', updateDim);
+  }, [aspectRatio, computeFrameDimensions]);
+
   useEffect(() => {
     const container = viewportRef.current;
     if (!container || !activeProject) return;
@@ -78,7 +91,6 @@ export default function ProjectStudio({ onOpenCaseStudy }) {
       engine.dispose();
       engineRef.current = null;
     };
-    // Intentionally initialize once; project/aspect/shader sync via dedicated effects
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -97,67 +109,56 @@ export default function ProjectStudio({ onOpenCaseStudy }) {
     if (engineRef.current) engineRef.current.setShader(shader);
   }, [shader]);
 
-  const showToast = (msg) => {
-    setStatusMessage(msg);
-    window.setTimeout(() => {
-      setStatusMessage((prev) => (prev === msg ? '' : prev));
-    }, 3000);
+  const notify = (msg, color = '#10B981') => {
+    if (onNotify) onNotify(msg, color);
   };
 
   const handleFileLoad = (file) => {
     if (!file || !file.type.startsWith('image/')) {
-      showToast('Please select a valid image file (PNG, JPG, WebP).');
+      notify('Please choose a valid image file (PNG, JPG, WebP).', '#EF4444');
       return;
     }
-
     const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result;
+    reader.onload = (ev) => {
+      const dataUrl = ev.target?.result;
       if (typeof dataUrl === 'string' && engineRef.current) {
         engineRef.current.setCustomImage(dataUrl);
         setCustomImageName(file.name);
-        showToast(`Loaded custom preview: ${file.name}`);
+        notify(`Previewing "${file.name}" on 3D device screen`, '#5B6BFF');
       }
     };
     reader.readAsDataURL(file);
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    const file = e.dataTransfer?.files?.[0];
-    if (file) handleFileLoad(file);
   };
 
   const handleSnapshotPNG = () => {
     if (!engineRef.current) return;
     const dataUrl = engineRef.current.captureSnapshot();
     if (!dataUrl) {
-      showToast('Snapshot unavailable right now.');
+      notify('Snapshot export unavailable in this browser.', '#EF4444');
       return;
     }
-    const link = document.createElement('a');
-    link.href = dataUrl;
-    link.download = `${activeProject.id}-${shader}.png`;
-    link.click();
-    showToast('Exported PNG snapshot.');
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `gautam-verma-${activeProject.id}-${aspectRatio.replace(':', 'x')}.png`;
+    a.click();
+    notify(`Snapshot PNG saved for "${activeProject.title}"!`, '#10B981');
   };
 
   const handleRecordWebM = async () => {
     if (!engineRef.current || isRecording) return;
     setIsRecording(true);
-    showToast('Recording 4s WebM showcase loop...');
+    notify('Recording 4s WebM loop...', '#5B6BFF');
     try {
       const blob = await engineRef.current.recordWebMLoop(4000);
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${activeProject.id}-${shader}.webm`;
-      link.click();
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gautam-verma-${activeProject.id}-${shader}.webm`;
+      a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-      showToast('4s WebM loop exported.');
+      notify(`4s WebM loop exported for "${activeProject.title}"!`, '#10B981');
     } catch (err) {
-      showToast(err?.message || 'WebM recording unsupported in this browser.');
+      notify(err?.message || 'WebM recording unavailable in this browser.', '#EF4444');
     } finally {
       setIsRecording(false);
     }
@@ -167,105 +168,86 @@ export default function ProjectStudio({ onOpenCaseStudy }) {
     <section
       id="studio"
       data-header-theme="dark"
-      className="relative bg-[#0B0B0E] text-[#F7F7F5] bg-swiss-grid-dark py-20 sm:py-28 px-4 sm:px-8"
+      className="relative py-16 sm:py-24 px-4 sm:px-6 bg-[#0E0E10] text-[#F7F7F5] overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto">
-        {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/12 pb-8 mb-10">
+      <div className="relative max-w-[1400px] mx-auto">
+        {/* Header & Category Filter Pills */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-9">
           <div>
-            <div className="font-mono text-xs uppercase tracking-[0.2em] text-[#6366F1] mb-3">
-              02 // INTERACTIVE PROJECT STUDIO
-            </div>
-            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
-              Built Systems, Live in 3D.
+            <span className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.22em] text-[#22D3EE] mb-2.5">
+              <span className="w-2 h-2 rounded-full bg-[#22D3EE]" />
+              02 / PROJECT STUDIO
+            </span>
+            <h2 className="font-display font-bold text-3xl sm:text-5xl lg:text-[3.4rem] tracking-tight text-white leading-[1.04]">
+              Featured engineering builds.
             </h2>
           </div>
-          <p className="text-sm sm:text-base text-zinc-400 max-w-md">
-            Inspect each engineering build inside a real-time WebGL workstation. Orbit the model, test custom visuals, switch GLSL shaders, or export assets.
-          </p>
-        </div>
 
-        {/* 3-Column Studio Workstation */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* LEFT COLUMN: Filter Pills + Project Selector */}
-          <div className="lg:col-span-3 flex flex-col rounded-3xl bg-[#141419] border border-white/12 p-5">
-            <div className="font-mono text-[11px] uppercase tracking-widest text-zinc-400 mb-3">
-              Filter Category
-            </div>
-
-            <div className="flex flex-wrap gap-1.5 mb-6">
-              {categories.map((cat) => (
+          <div
+            role="tablist"
+            aria-label="Filter projects"
+            className="flex flex-wrap items-center gap-2"
+          >
+            {categories.map((cat) => {
+              const label = cat === 'All' ? `All (${projects.length})` : cat;
+              const isSelected = activeCategory === cat;
+              return (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => {
                     setActiveCategory(cat);
-                    const nextList =
+                    const next =
                       cat === 'All' ? projects : projects.filter((p) => p.category === cat);
-                    if (nextList.length && !nextList.some((p) => p.id === selectedId)) {
-                      setSelectedId(nextList[0].id);
+                    if (next.length && !next.some((p) => p.id === selectedId)) {
+                      setSelectedId(next[0].id);
                     }
                   }}
-                  className={`px-2.5 py-1.5 rounded-lg font-mono text-[11px] transition-colors cursor-pointer ${
-                    activeCategory === cat
-                      ? 'bg-[#6366F1] text-white'
-                      : 'bg-white/5 text-zinc-300 hover:bg-white/12'
+                  className={`px-4 py-2 rounded-full text-xs font-mono font-semibold transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#F7F7F5] text-[#0E0E10]'
+                      : 'bg-white/5 text-white/75 hover:bg-white/12 border border-white/10'
                   }`}
                 >
-                  {cat}
+                  {label}
                 </button>
-              ))}
-            </div>
-
-            <div className="font-mono text-[11px] uppercase tracking-widest text-zinc-400 mb-3">
-              Select Build ({filteredProjects.length})
-            </div>
-
-            <div className="space-y-2.5 flex-1">
-              {filteredProjects.map((proj) => {
-                const isSelected = proj.id === activeProject?.id;
-                return (
-                  <button
-                    key={proj.id}
-                    type="button"
-                    onClick={() => setSelectedId(proj.id)}
-                    className={`w-full text-left rounded-2xl p-4 border transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-white/10 border-[#6366F1] shadow-[0_0_24px_rgba(99,102,241,0.18)]'
-                        : 'bg-white/[0.03] border-white/8 hover:bg-white/[0.07]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-                      <span>
-                        {proj.index} // {proj.category}
-                      </span>
-                      <span>{proj.year}</span>
-                    </div>
-                    <div className="font-display font-bold text-base mt-1.5 text-white">
-                      {proj.title}
-                    </div>
-                    <div className="text-xs text-zinc-400 mt-1 line-clamp-2">{proj.subtitle}</div>
-                  </button>
-                );
-              })}
-            </div>
+              );
+            })}
           </div>
+        </div>
 
-          {/* CENTER COLUMN: Interactive Drag-to-Orbit WebGL Viewport */}
-          <div className="lg:col-span-6 flex flex-col rounded-3xl bg-[#141419] border border-white/12 overflow-hidden">
-            {/* Top Viewport Controls: Aspect Ratio + Shaders */}
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-white/10 bg-[#0F0F14]">
-              <div className="flex items-center gap-1.5">
-                <Sliders className="w-3.5 h-3.5 text-[#6366F1] mr-1" />
+        {/* 3-Column Studio Workbench */}
+        <div className="rounded-[28px] bg-[#141419] border border-white/10 overflow-hidden shadow-[0_38px_90px_-24px_rgba(0,0,0,0.85)]">
+          {/* Top Workbench Chrome */}
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 bg-[#101015] border-b border-white/10">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#EF4444]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
+              </div>
+              <span className="font-mono text-xs text-white/70">gautam.verma / studio</span>
+              <span className="hidden sm:inline-block font-mono text-[11px] px-2.5 py-0.5 rounded-md bg-[#5B6BFF]/20 text-[#A5B4FC] border border-[#5B6BFF]/35">
+                {activeProject?.id}
+              </span>
+            </div>
+
+            {/* Ratio Switcher + Export Controls */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="flex items-center gap-1 p-1 rounded-full bg-white/5 border border-white/10"
+                role="radiogroup"
+                aria-label="Device aspect ratio"
+              >
                 {ASPECT_RATIOS.map((ratio) => (
                   <button
                     key={ratio}
                     type="button"
                     onClick={() => setAspectRatio(ratio)}
-                    className={`px-2 py-1 rounded-md font-mono text-[11px] transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold transition-colors cursor-pointer ${
                       aspectRatio === ratio
-                        ? 'bg-[#F7F7F5] text-[#0B0B0E] font-semibold'
-                        : 'bg-white/6 text-zinc-300 hover:bg-white/12'
+                        ? 'bg-[#F7F7F5] text-[#0E0E10]'
+                        : 'text-white/65 hover:text-white'
                     }`}
                   >
                     {ratio}
@@ -273,219 +255,296 @@ export default function ProjectStudio({ onOpenCaseStudy }) {
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#10B981] mr-1" />
-                {STUDIO_SHADERS.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setShader(s.id)}
-                    className={`px-2.5 py-1 rounded-md font-mono text-[11px] transition-colors cursor-pointer ${
-                      shader === s.id
-                        ? 'bg-[#6366F1] text-white'
-                        : 'bg-white/6 text-zinc-300 hover:bg-white/12'
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+              <button
+                type="button"
+                onClick={handleSnapshotPNG}
+                className="btn-roll px-3.5 py-1.5 rounded-full bg-[#10B981] hover:bg-[#34D399] text-[#0E0E10] text-xs font-bold"
+              >
+                <span className="btn-roll-mask">
+                  <span className="btn-roll-label">Snapshot PNG</span>
+                  <span className="btn-roll-label btn-roll-label--clone" aria-hidden="true">
+                    Snapshot PNG
+                  </span>
+                </span>
+              </button>
 
-            {/* WebGL Canvas Dropzone */}
+              <button
+                type="button"
+                onClick={handleRecordWebM}
+                disabled={isRecording}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                  isRecording
+                    ? 'bg-[#EF4444] text-white animate-pulse'
+                    : 'bg-[#5B6BFF] hover:bg-[#4959EB] text-white'
+                }`}
+              >
+                <Film className="w-3.5 h-3.5" />
+                <span>{isRecording ? 'Recording 4s...' : '4s WebM'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            {/* Left Rail: Project Selector */}
+            <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-white/10 p-3.5 sm:p-4 bg-[#111116] max-h-[620px] overflow-y-auto dark-scroll">
+              <div className="flex items-center justify-between px-2 mb-3">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-[#A1A1AA]">
+                  Select Project
+                </span>
+                <span className="font-mono text-[10px] text-[#22D3EE]">
+                  {filteredProjects.length} / {projects.length}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                {filteredProjects.map((p) => {
+                  const isSelected = p.id === activeProject?.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setSelectedId(p.id)}
+                      className={
+                        isSelected
+                          ? 'w-full text-left p-3.5 rounded-2xl bg-[#F7F7F5] text-[#0E0E10] shadow-md transition-all cursor-pointer'
+                          : 'w-full text-left p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.08] text-white border border-white/10 transition-all cursor-pointer'
+                      }
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span
+                          className={`font-mono text-[10px] font-bold ${
+                            isSelected ? 'text-[#5B6BFF]' : 'text-[#A1A1AA]'
+                          }`}
+                        >
+                          {p.num}
+                        </span>
+                        <span
+                          className={`font-mono text-[10px] px-2 py-0.5 rounded-full ${
+                            isSelected ? 'bg-black/10 text-[#0E0E10]' : 'bg-white/10 text-white/75'
+                          }`}
+                        >
+                          {p.category}
+                        </span>
+                      </div>
+                      <p className="font-display font-bold text-sm leading-tight">{p.title}</p>
+                      <p
+                        className={`text-[11px] mt-0.5 truncate ${
+                          isSelected ? 'text-[#5C5C66]' : 'text-[#A1A1AA]'
+                        }`}
+                      >
+                        {p.subtitle}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
+
+            {/* Center Stage: Interactive Drag-to-Orbit 3D Device Viewport */}
             <div
               onDragOver={(e) => {
                 e.preventDefault();
                 setIsDragOver(true);
               }}
               onDragLeave={() => setIsDragOver(false)}
-              onDrop={handleDrop}
-              className="relative flex-1 min-h-[340px] sm:min-h-[420px] bg-[#09090C]"
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDragOver(false);
+                const file = e.dataTransfer?.files?.[0];
+                if (file) handleFileLoad(file);
+              }}
+              className="lg:col-span-5 studio-dots relative flex flex-col items-center justify-between p-4 sm:p-6 min-h-[420px] sm:min-h-[540px] bg-[#0B0B0E] border-b lg:border-b-0 lg:border-r border-white/10"
             >
-              <div ref={viewportRef} className="w-full h-full min-h-[340px] sm:min-h-[420px]" />
-
-              {/* Drag-and-drop overlay indicator */}
-              {isDragOver && (
-                <div className="absolute inset-3 rounded-2xl border-2 border-dashed border-[#6366F1] bg-[#0B0B0E]/85 flex flex-col items-center justify-center text-center p-4 pointer-events-none">
-                  <ImagePlus className="w-8 h-8 text-[#6366F1] mb-2" />
-                  <p className="font-display font-semibold text-base">
-                    Drop image to preview inside 3D Studio
-                  </p>
-                </div>
-              )}
-
-              {/* Toast badge */}
-              {statusMessage && (
-                <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-[#0B0B0E]/90 border border-[#6366F1]/50 font-mono text-[11px] text-[#F7F7F5] shadow-lg pointer-events-none whitespace-nowrap">
-                  {statusMessage}
-                </div>
-              )}
-
-              {/* Drag to orbit hint */}
-              <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/60 border border-white/10 font-mono text-[10px] text-zinc-300 pointer-events-none">
-                DRAG TO ORBIT • DROP IMAGE TO TEST
-              </div>
-
-              <button
-                type="button"
-                onClick={() => engineRef.current?.resetOrbit()}
-                title="Reset Orbit Camera"
-                aria-label="Reset Orbit"
-                className="absolute bottom-3 right-3 p-2 rounded-lg bg-black/60 hover:bg-black/85 border border-white/12 text-zinc-300 hover:text-white transition-colors cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {/* Bottom Studio Export & FileReader Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-t border-white/10 bg-[#0F0F14]">
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleFileLoad(file);
-                    e.target.value = '';
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 font-mono text-[11px] transition-colors cursor-pointer"
+              {/* Shader FX Toggles */}
+              <div className="w-full flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div
+                  className="flex flex-wrap items-center gap-1.5"
+                  role="radiogroup"
+                  aria-label="Studio shader"
                 >
-                  <ImagePlus className="w-3.5 h-3.5 text-[#6366F1]" />
-                  Drop / Upload Image
-                </button>
-
-                {customImageName && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      engineRef.current?.clearCustomImage();
-                      setCustomImageName('');
-                      showToast('Restored project preview.');
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 font-mono text-[11px] transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    Reset
-                  </button>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleSnapshotPNG}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 font-mono text-[11px] transition-colors cursor-pointer"
-                >
-                  <Camera className="w-3.5 h-3.5 text-[#10B981]" />
-                  Snapshot PNG
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleRecordWebM}
-                  disabled={isRecording}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-mono text-[11px] transition-colors cursor-pointer ${
-                    isRecording
-                      ? 'bg-[#EF4444] text-white animate-pulse'
-                      : 'bg-[#6366F1] hover:bg-[#5254E8] text-white'
-                  }`}
-                >
-                  <Film className="w-3.5 h-3.5" />
-                  {isRecording ? 'Recording 4s...' : 'Record 4s WebM'}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT COLUMN: Live Architecture Pipeline + Stack + Case Study CTA */}
-          <div className="lg:col-span-3 flex flex-col justify-between rounded-3xl bg-[#141419] border border-white/12 p-5">
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="font-mono text-[11px] uppercase tracking-widest text-[#10B981]">
-                  {activeProject?.status}
-                </span>
-                <span className="font-mono text-[11px] text-zinc-400">
-                  {activeProject?.year}
-                </span>
-              </div>
-
-              <h3 className="font-display text-2xl font-bold">{activeProject?.title}</h3>
-              <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed mt-2">
-                {activeProject?.summary}
-              </p>
-
-              {/* Architecture Pipeline */}
-              <div className="mt-6">
-                <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-zinc-400 mb-3">
-                  <Cpu className="w-3.5 h-3.5 text-[#6366F1]" />
-                  Architecture Pipeline
-                </div>
-                <div className="space-y-2">
-                  {(activeProject?.architecture || []).map((node) => (
-                    <div
-                      key={node.step}
-                      className="rounded-xl bg-white/[0.04] border border-white/8 p-3"
+                  {STUDIO_SHADERS.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setShader(s.id)}
+                      className={`px-3 py-1 rounded-full text-[11px] font-mono font-semibold transition-colors cursor-pointer ${
+                        shader === s.id
+                          ? 'bg-[#5B6BFF] text-white'
+                          : 'bg-white/5 text-white/70 hover:text-white border border-white/10'
+                      }`}
                     >
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-[10px] text-[#6366F1] font-semibold">
-                          {node.step}
-                        </span>
-                        <span className="font-display text-xs font-semibold text-white">
-                          {node.label}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
-                        {node.detail}
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="font-mono text-[10px] text-[#A1A1AA]">
+                  {ASPECT_PRESETS[aspectRatio]?.label || aspectRatio}
+                </span>
+              </div>
+
+              {/* 3D Viewport Frame */}
+              <div ref={frameParentRef} className="flex-1 w-full flex items-center justify-center py-2">
+                <div
+                  style={{ width: `${frameDim.width}px`, height: `${frameDim.height}px` }}
+                  className="studio-frame-transition relative rounded-2xl overflow-hidden bg-[#0E0E10]"
+                >
+                  <div ref={viewportRef} className="w-full h-full" />
+
+                  {isDragOver && (
+                    <div className="absolute inset-2 rounded-xl border-2 border-dashed border-[#5B6BFF] bg-[#0E0E10]/85 flex flex-col items-center justify-center text-center p-4 pointer-events-none">
+                      <ImagePlus className="w-7 h-7 text-[#5B6BFF] mb-1.5" />
+                      <p className="font-display font-semibold text-sm text-white">
+                        Drop image to preview inside 3D device
                       </p>
                     </div>
-                  ))}
+                  )}
                 </div>
               </div>
 
-              {/* Stack Badges */}
-              <div className="mt-5">
-                <div className="font-mono text-[11px] uppercase tracking-widest text-zinc-400 mb-2">
-                  Stack
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {(activeProject?.stack || []).map((tech) => (
-                    <span
-                      key={tech}
-                      className="px-2.5 py-1 rounded-lg bg-white/6 border border-white/10 font-mono text-[10px] text-zinc-200"
+              {/* Bottom Controls: Drag hint + Custom Image FileReader + Reset Orbit */}
+              <div className="mt-3 w-full flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#A1A1AA]">
+                <span>Drag viewport to orbit 3D device</span>
+
+                <div className="flex items-center gap-3">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleFileLoad(f);
+                      e.target.value = '';
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1 text-white/80 hover:text-[#22D3EE] transition-colors cursor-pointer"
+                  >
+                    <ImagePlus className="w-3.5 h-3.5" />
+                    <span>Test Image</span>
+                  </button>
+
+                  {customImageName && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        engineRef.current?.clearCustomImage();
+                        setCustomImageName('');
+                        notify('Restored project UI screen', '#A1A1AA');
+                      }}
+                      className="inline-flex items-center gap-1 text-red-400 hover:text-red-300 cursor-pointer"
                     >
-                      {tech}
-                    </span>
-                  ))}
+                      <Trash2 className="w-3 h-3" />
+                      <span>Clear</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => engineRef.current?.resetOrbit()}
+                    className="text-[#22D3EE] hover:underline cursor-pointer"
+                  >
+                    Reset Orbit
+                  </button>
                 </div>
               </div>
             </div>
 
-            {/* Case Study Trigger */}
-            <div className="mt-6 pt-5 border-t border-white/10 space-y-2.5">
-              <button
-                type="button"
-                onClick={() => onOpenCaseStudy(activeProject)}
-                className="w-full py-3 px-4 rounded-xl bg-[#F7F7F5] hover:bg-[#6366F1] text-[#0B0B0E] hover:text-white font-mono text-xs uppercase tracking-wider font-semibold transition-colors cursor-pointer"
-              >
-                Open Case Study →
-              </button>
+            {/* Right Inspector: Architecture, Stack & Case Study */}
+            <aside className="lg:col-span-4 p-5 sm:p-6 bg-[#141419] flex flex-col justify-between gap-5 max-h-[620px] overflow-y-auto dark-scroll">
+              <div className="space-y-5">
+                <div>
+                  <span className="inline-flex items-center font-mono text-[11px] font-semibold px-3 py-1 rounded-full bg-[#5B6BFF]/20 text-[#A5B4FC] border border-[#5B6BFF]/40 mb-3">
+                    {activeProject?.category}
+                  </span>
+                  <h3 className="font-display text-2xl sm:text-3xl font-bold text-white">
+                    {activeProject?.title}
+                  </h3>
+                  <p className="font-mono text-xs text-[#22D3EE] mt-1">
+                    {activeProject?.subtitle}
+                  </p>
+                  <p className="text-sm text-[#B4B4C2] leading-relaxed mt-3">
+                    {activeProject?.summary}
+                  </p>
+                </div>
 
-              <a
-                href={activeProject?.repoUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border border-white/12 bg-white/5 hover:bg-white/10 font-mono text-[11px] text-zinc-300 transition-colors"
-              >
-                View Source on GitHub
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
+                <div>
+                  <span className="block font-mono text-[10px] uppercase tracking-widest text-[#A1A1AA] mb-2">
+                    Tech Stack
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(activeProject?.stack || []).map((s) => (
+                      <span
+                        key={s}
+                        className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 font-mono text-[11px] text-white/90"
+                      >
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-[#0E0E10] border border-white/10 p-3.5">
+                  <span className="block font-mono text-[10px] uppercase tracking-widest text-[#A1A1AA] mb-2.5">
+                    Architecture Pipeline
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                    {(activeProject?.pipeline || []).map((node, i, arr) => (
+                      <React.Fragment key={node}>
+                        <span className="px-2.5 py-1 rounded-md bg-[#5B6BFF]/20 border border-[#5B6BFF]/40 text-[#E0E7FF]">
+                          {node}
+                        </span>
+                        {i < arr.length - 1 && <span className="text-[#22D3EE]">→</span>}
+                      </React.Fragment>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block font-mono text-[10px] uppercase tracking-widest text-[#A1A1AA] mb-2">
+                    Key Features
+                  </span>
+                  <ul className="space-y-2 text-xs sm:text-[13px] text-white/85">
+                    {(activeProject?.features || []).map((f, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="text-[#34D399] font-bold">›</span>
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-white/10 flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenCaseStudy(activeProject)}
+                  className="btn-roll flex-1 px-4 py-3 rounded-full bg-[#F7F7F5] hover:bg-[#5B6BFF] text-[#0E0E10] hover:text-white text-xs font-bold"
+                >
+                  <span className="btn-roll-mask">
+                    <span className="btn-roll-label">Open Case Study</span>
+                    <span className="btn-roll-label btn-roll-label--clone" aria-hidden="true">
+                      Open Case Study
+                    </span>
+                  </span>
+                </button>
+                <a
+                  href={activeProject?.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-roll px-4 py-3 rounded-full bg-white/5 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold"
+                >
+                  <span className="btn-roll-mask">
+                    <span className="btn-roll-label">GitHub ↗</span>
+                    <span className="btn-roll-label btn-roll-label--clone" aria-hidden="true">
+                      GitHub ↗
+                    </span>
+                  </span>
+                </a>
+              </div>
+            </aside>
           </div>
         </div>
       </div>

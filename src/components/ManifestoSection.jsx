@@ -6,57 +6,32 @@ import { portfolioConfig } from '../data/portfolioConfig';
 gsap.registerPlugin(ScrollTrigger);
 
 /**
- * Scroll-Scrubbed Manifesto Section + Animated SVG Wave Transition
- * Highlights About Me engineering narrative word-by-word via GSAP ScrollTrigger
- * while maintaining high baseline legibility (no opacity: 0 trap).
+ * Scroll-Scrubbed Manifesto Section ("01 / ABOUT ME") + Dual-Stroke SVG Wave Divider
  */
 export default function ManifestoSection() {
   const sectionRef = useRef(null);
-  const wavePathRef = useRef(null);
-
-  const paragraphsAsWords = useMemo(() => {
-    return portfolioConfig.manifesto.paragraphs.map((para) => para.split(' '));
-  }, []);
+  const words = useMemo(() => portfolioConfig.manifesto.text.trim().split(/\s+/), []);
 
   useEffect(() => {
+    const reducedMotion =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) return undefined;
+
     const ctx = gsap.context(() => {
-      const words = gsap.utils.toArray('.manifesto-word');
-      if (words.length) {
+      const wordEls = gsap.utils.toArray('.manifesto-word');
+      if (wordEls.length) {
         gsap.fromTo(
-          words,
-          { color: 'rgba(11, 11, 14, 0.24)' },
+          wordEls,
+          { color: '#C6C6C0' },
           {
-            color: '#0B0B0E',
-            stagger: 0.04,
+            color: '#111113',
+            stagger: 0.06,
             ease: 'none',
             scrollTrigger: {
               trigger: sectionRef.current,
-              start: 'top 72%',
-              end: 'bottom 58%',
-              scrub: 0.6,
-            },
-          }
-        );
-      }
-
-      if (wavePathRef.current) {
-        gsap.fromTo(
-          wavePathRef.current,
-          {
-            attr: {
-              d: 'M0,64 C280,124 540,12 860,74 C1120,122 1300,32 1440,68 L1440,160 L0,160 Z',
-            },
-          },
-          {
-            attr: {
-              d: 'M0,88 C320,16 620,132 940,56 C1180,4 1330,96 1440,52 L1440,160 L0,160 Z',
-            },
-            ease: 'none',
-            scrollTrigger: {
-              trigger: wavePathRef.current,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: 0.8,
+              start: 'top 76%',
+              end: 'bottom 60%',
+              scrub: 0.5,
             },
           }
         );
@@ -68,48 +43,54 @@ export default function ManifestoSection() {
 
   return (
     <section
-      id="manifesto"
+      id="about"
       ref={sectionRef}
       data-header-theme="light"
-      className="relative bg-[#F4F4F1] text-[#0B0B0E] pt-20 sm:pt-28 pb-0 overflow-hidden"
+      className="relative pt-20 sm:pt-28 bg-[#F4F4F1] border-t border-black/10"
     >
-      <div className="max-w-5xl mx-auto px-4 sm:px-8 pb-20 sm:pb-28">
-        <div className="font-mono text-xs uppercase tracking-[0.2em] text-[#6366F1] mb-4">
-          {portfolioConfig.manifesto.eyebrow}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-16 sm:pb-24">
+        <div className="flex items-center gap-3 mb-7">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#5B6BFF]" />
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-[#5C5C66]">
+            {portfolioConfig.manifesto.eyebrow}
+          </span>
         </div>
 
-        <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mb-10">
-          {portfolioConfig.manifesto.headline}
-        </h2>
+        <p className="font-display font-bold text-[#111113] text-[clamp(1.65rem,3.8vw,3.35rem)] leading-[1.2] tracking-[-0.03em]">
+          {words.map((word, idx) => (
+            <span key={idx} className="manifesto-word inline-block">
+              {word}
+              {idx < words.length - 1 ? '\u00A0' : ''}
+            </span>
+          ))}
+        </p>
 
-        <div className="space-y-8">
-          {paragraphsAsWords.map((words, pIdx) => (
-            <p
-              key={pIdx}
-              className="font-display text-2xl sm:text-3xl md:text-[2.2rem] font-medium leading-[1.32] tracking-[-0.02em]"
+        <div className="mt-9 flex flex-wrap items-center gap-2.5">
+          {portfolioConfig.manifesto.pills.map((pill) => (
+            <span
+              key={pill.label}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-black/10 text-xs sm:text-sm font-semibold text-[#111113]"
             >
-              {words.map((word, wIdx) => (
-                <span key={`${pIdx}-${wIdx}`} className="manifesto-word inline-block mr-[0.26em]">
-                  {word}
-                </span>
-              ))}
-            </p>
+              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: pill.dot }} />
+              {pill.label}
+            </span>
           ))}
         </div>
       </div>
 
-      {/* Animated SVG Wave Transition into Obsidian Studio */}
-      <div className="w-full leading-none -mb-px select-none pointer-events-none">
-        <svg
-          viewBox="0 0 1440 160"
-          preserveAspectRatio="none"
-          className="w-full h-20 sm:h-28 md:h-36 block"
-          aria-hidden="true"
-        >
+      {/* Crisp Dual-Stroke SVG Wave Transition into Dark Obsidian Studio */}
+      <div className="w-full overflow-hidden leading-none bg-[#F4F4F1]" aria-hidden="true">
+        <svg viewBox="0 0 1440 100" preserveAspectRatio="none" className="w-full h-14 sm:h-20 block">
           <path
-            ref={wavePathRef}
-            fill="#0B0B0E"
-            d="M0,64 C280,124 540,12 860,74 C1120,122 1300,32 1440,68 L1440,160 L0,160 Z"
+            d="M0,52 C320,98 620,10 920,56 C1160,92 1320,32 1440,52 L1440,100 L0,100 Z"
+            fill="#0E0E10"
+          />
+          <path
+            d="M0,45 C320,90 620,4 920,49 C1160,85 1320,25 1440,45"
+            fill="none"
+            stroke="#5B6BFF"
+            strokeOpacity="0.45"
+            strokeWidth="2"
           />
         </svg>
       </div>

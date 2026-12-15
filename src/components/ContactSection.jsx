@@ -1,90 +1,95 @@
 import React, { useState } from 'react';
-import {
-  ArrowUpRight,
-  Check,
-  Clock,
-  Copy,
-  Mail,
-  MapPin,
-  Send,
-} from 'lucide-react';
-import { GithubIcon, LinkedinIcon } from './BrandIcons';
 import { portfolioConfig } from '../data/portfolioConfig';
 import { useISTClock } from '../utils/timeUtils';
 
 /**
- * Contact Section (Gallery Light Surface)
- * Live Indore IST clock, one-click Copy Email toast, and Web3Forms-ready form
- * with graceful local demo fallback when VITE_WEB3FORMS_KEY is unset.
+ * Contact Suite ("05 / CONTACT")
+ * Left obsidian info card with live IST clock, Copy Email, and Resume PDF button.
+ * Right crisp white validated contact form supporting Web3Forms + mailto fallback confirmation.
  */
-export default function ContactSection() {
+export default function ContactSection({ onOpenResume, onNotify }) {
   const istTime = useISTClock();
   const [copied, setCopied] = useState(false);
   const [formState, setFormState] = useState({ name: '', email: '', message: '' });
-  const [submitStatus, setSubmitStatus] = useState({ state: 'idle', note: '' });
+  const [errorMsg, setErrorMsg] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmed, setConfirmed] = useState(null);
 
   const handleCopyEmail = async () => {
     try {
       await navigator.clipboard.writeText(portfolioConfig.links.email.address);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2400);
     } catch {
-      setCopied(false);
+      const ta = document.createElement('textarea');
+      ta.value = portfolioConfig.links.email.address;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch {}
+      document.body.removeChild(ta);
     }
+    setCopied(true);
+    if (onNotify) onNotify(`Copied ${portfolioConfig.links.email.address} to clipboard`, '#10B981');
+    window.setTimeout(() => setCopied(false), 2200);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formState.name.trim() || !formState.email.trim() || !formState.message.trim()) {
-      setSubmitStatus({ state: 'error', note: 'Please complete all fields before sending.' });
+    const name = formState.name.trim();
+    const email = formState.email.trim();
+    const message = formState.message.trim();
+
+    if (!name || !email || !email.includes('@') || !message) {
+      setErrorMsg('Please fill in your name, a valid email address, and your message.');
       return;
     }
 
+    setErrorMsg('');
     const web3Key = import.meta.env.VITE_WEB3FORMS_KEY;
-    setSubmitStatus({ state: 'submitting', note: 'Dispatching message...' });
+    const subj = encodeURIComponent(`Portfolio Inquiry from ${name}`);
+    const body = encodeURIComponent(`Hi Gautam,\n\n${message}\n\nBest,\n${name} (${email})`);
+    const mailtoHref = `mailto:${portfolioConfig.links.email.address}?subject=${subj}&body=${body}`;
 
     if (!web3Key) {
-      // Graceful local demo fallback when VITE_WEB3FORMS_KEY is unset
-      window.setTimeout(() => {
-        setSubmitStatus({
-          state: 'success',
-          note: `Demo mode active (VITE_WEB3FORMS_KEY not set). Message from ${formState.name} verified locally!`,
-        });
-        setFormState({ name: '', email: '', message: '' });
-      }, 450);
+      setConfirmed({
+        title: 'Message Prepared!',
+        detail: `Thanks ${name}! Your note is formatted and ready to launch in your email client.`,
+        mailtoHref,
+      });
+      if (onNotify) onNotify('Message prepared & ready to send!', '#10B981');
       return;
     }
 
+    setSubmitting(true);
     try {
       const res = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           access_key: web3Key,
-          subject: `Portfolio Inquiry from ${formState.name}`,
-          from_name: formState.name,
-          email: formState.email,
-          message: formState.message,
+          subject: `Portfolio Inquiry from ${name}`,
+          from_name: name,
+          email,
+          message,
         }),
       });
       const json = await res.json();
       if (json.success) {
-        setSubmitStatus({
-          state: 'success',
-          note: 'Message delivered! Gautam will respond shortly.',
+        setConfirmed({
+          title: 'Message Delivered!',
+          detail: `Thanks ${name}! Your message has been sent directly to Gautam Verma.`,
+          mailtoHref,
         });
-        setFormState({ name: '', email: '', message: '' });
+        if (onNotify) onNotify('Message delivered via Web3Forms!', '#10B981');
       } else {
-        setSubmitStatus({
-          state: 'error',
-          note: json.message || 'Unable to send message right now.',
-        });
+        setErrorMsg(json.message || 'Unable to send message right now.');
       }
     } catch {
-      setSubmitStatus({
-        state: 'error',
-        note: 'Network error while dispatching message. Try direct email copy.',
-      });
+      setErrorMsg('Network error while sending. You can also copy the email directly.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -92,200 +97,206 @@ export default function ContactSection() {
     <section
       id="contact"
       data-header-theme="light"
-      className="relative bg-[#F4F4F1] text-[#0B0B0E] bg-swiss-grid-light py-20 sm:py-28 px-4 sm:px-8"
+      className="py-20 sm:py-28 px-4 sm:px-6 bg-[#F4F4F1]"
     >
       <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Left Info & Live Telemetry */}
-          <div className="lg:col-span-5 space-y-6">
-            <div>
-              <div className="font-mono text-xs uppercase tracking-[0.2em] text-[#6366F1] mb-3">
-                05 // INITIATE CONTACT
+        <div className="mb-10">
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-[#5C5C66]">
+            05 / CONTACT
+          </span>
+          <h2 className="font-display font-bold text-4xl sm:text-5xl md:text-6xl tracking-tight text-[#111113] mt-2">
+            Let&apos;s build something reliable.
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Left Obsidian Info Card */}
+          <div className="lg:col-span-5 rounded-[28px] bg-[#0E0E10] text-[#F7F7F5] p-7 sm:p-9 flex flex-col justify-between gap-7 shadow-xl">
+            <div className="space-y-5">
+              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/35 font-mono text-xs text-[#34D399]">
+                <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+                {portfolioConfig.profile.status}
+              </span>
+
+              <h3 className="font-display text-2xl sm:text-3xl font-bold leading-snug">
+                Looking for a Software Engineer, Backend, or Full-Stack Developer?
+              </h3>
+
+              <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4 flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-[#A1A1AA]">
+                    Location
+                  </p>
+                  <p className="text-sm font-semibold text-white mt-0.5">
+                    {portfolioConfig.profile.location}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-[#A1A1AA]">
+                    Local Time
+                  </p>
+                  <p className="font-mono text-xs sm:text-sm font-semibold text-[#22D3EE] mt-0.5">
+                    {istTime}
+                  </p>
+                </div>
               </div>
-              <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
-                Let&apos;s Build Reliable Systems.
-              </h2>
-              <p className="text-sm sm:text-base text-zinc-600 mt-4 leading-relaxed">
-                Open to full-time Software Engineer, Java/Python Backend, and Full-Stack React roles. Reach out directly or drop an inquiry.
-              </p>
             </div>
 
-            {/* Live Indore IST Card */}
-            <div className="rounded-3xl bg-white border border-black/10 p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-black/8 pb-4">
-                <div className="flex items-center gap-2 font-mono text-xs text-zinc-600">
-                  <MapPin className="w-4 h-4 text-[#6366F1]" />
-                  {portfolioConfig.profile.location}
-                </div>
-                <div className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#0B0B0E]">
-                  <Clock className="w-3.5 h-3.5 text-[#10B981]" />
-                  {istTime} {portfolioConfig.profile.timezoneLabel}
-                </div>
-              </div>
-
-              {/* One-Click Copy Email */}
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                    Direct Email
-                  </div>
-                  <div className="font-mono text-xs sm:text-sm font-medium truncate mt-0.5">
-                    {portfolioConfig.links.email.address}
-                  </div>
-                </div>
-
+            <div className="space-y-3 pt-4 border-t border-white/10">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={handleCopyEmail}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B0B0E] hover:bg-[#6366F1] text-white font-mono text-xs transition-colors cursor-pointer"
+                  className="btn-roll px-4 py-3 rounded-full bg-[#F7F7F5] hover:bg-[#10B981] text-[#0E0E10] text-xs font-bold"
                 >
-                  {copied ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-[#10B981]" />
-                      Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      Copy
-                    </>
-                  )}
+                  <span className="btn-roll-mask">
+                    <span className="btn-roll-label">
+                      {copied ? 'Copied ✓' : 'Copy Email'}
+                    </span>
+                    <span className="btn-roll-label btn-roll-label--clone" aria-hidden="true">
+                      {copied ? 'Copied ✓' : 'Copy Email'}
+                    </span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenResume}
+                  className="btn-roll px-4 py-3 rounded-full bg-[#5B6BFF] hover:bg-[#4959EB] text-white text-xs font-bold"
+                >
+                  <span className="btn-roll-mask">
+                    <span className="btn-roll-label">Resume PDF</span>
+                    <span className="btn-roll-label btn-roll-label--clone" aria-hidden="true">
+                      Resume PDF
+                    </span>
+                  </span>
                 </button>
               </div>
-
-              {/* Toast confirmation */}
-              {copied && (
-                <div className="rounded-xl bg-[#10B981]/12 border border-[#10B981]/25 px-3 py-2 font-mono text-xs text-[#065F46]">
-                  Email copied to clipboard!
-                </div>
-              )}
-
-              {/* Social Links */}
-              <div className="flex flex-wrap gap-2 pt-2">
-                <a
-                  href={portfolioConfig.links.github.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F4F4F1] hover:bg-black/10 border border-black/10 font-mono text-xs transition-colors"
-                >
-                  <GithubIcon className="w-3.5 h-3.5 text-[#6366F1]" />
-                  GitHub
-                  <ArrowUpRight className="w-3 h-3" />
-                </a>
-                <a
-                  href={portfolioConfig.links.linkedin.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F4F4F1] hover:bg-black/10 border border-black/10 font-mono text-xs transition-colors"
-                >
-                  <LinkedinIcon className="w-3.5 h-3.5 text-[#6366F1]" />
-                  LinkedIn
-                  <ArrowUpRight className="w-3 h-3" />
-                </a>
-                <a
-                  href={portfolioConfig.links.email.mailto}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F4F4F1] hover:bg-black/10 border border-black/10 font-mono text-xs transition-colors"
-                >
-                  <Mail className="w-3.5 h-3.5 text-[#10B981]" />
-                  Mailto
-                </a>
-              </div>
+              <p className="font-mono text-xs text-[#A1A1AA] text-center sm:text-left pt-1">
+                {portfolioConfig.links.email.address}
+              </p>
             </div>
           </div>
 
-          {/* Right Web3Forms Contact Form */}
-          <div className="lg:col-span-7">
-            <form
-              onSubmit={handleSubmit}
-              className="rounded-3xl bg-white border border-black/10 p-6 sm:p-8 shadow-[0_14px_45px_rgba(11,11,14,0.06)] space-y-5"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {/* Right Clean White Validated Contact Form */}
+          <div className="lg:col-span-7 rounded-[28px] bg-white border border-black/10 p-7 sm:p-9 shadow-sm flex flex-col justify-center">
+            {!confirmed ? (
+              <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+                <div>
+                  <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#111113]">
+                    Send a Message
+                  </h3>
+                  <p className="text-sm text-[#5C5C66] mt-1">
+                    Share a role, project idea, or collaboration note directly.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="f-name"
+                      className="block text-xs font-semibold text-[#111113] mb-1.5"
+                    >
+                      Your Name
+                    </label>
+                    <input
+                      id="f-name"
+                      type="text"
+                      required
+                      value={formState.name}
+                      onChange={(e) => setFormState((s) => ({ ...s, name: e.target.value }))}
+                      placeholder="Alex Rivera"
+                      className="w-full px-4 py-3 rounded-xl bg-[#F4F4F1] border border-black/10 text-sm text-[#111113] focus:outline-none focus:border-[#111113]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="f-email"
+                      className="block text-xs font-semibold text-[#111113] mb-1.5"
+                    >
+                      Email Address
+                    </label>
+                    <input
+                      id="f-email"
+                      type="email"
+                      required
+                      value={formState.email}
+                      onChange={(e) => setFormState((s) => ({ ...s, email: e.target.value }))}
+                      placeholder="hiring@company.com"
+                      className="w-full px-4 py-3 rounded-xl bg-[#F4F4F1] border border-black/10 text-sm text-[#111113] focus:outline-none focus:border-[#111113]"
+                    />
+                  </div>
+                </div>
+
                 <div>
                   <label
-                    htmlFor="contact-name"
-                    className="block font-mono text-xs uppercase tracking-wider text-zinc-600 mb-2"
+                    htmlFor="f-msg"
+                    className="block text-xs font-semibold text-[#111113] mb-1.5"
                   >
-                    Your Name
+                    Message
                   </label>
-                  <input
-                    id="contact-name"
-                    type="text"
+                  <textarea
+                    id="f-msg"
+                    rows={4}
                     required
-                    value={formState.name}
-                    onChange={(e) => setFormState((s) => ({ ...s, name: e.target.value }))}
-                    placeholder="Recruiter / Engineer Name"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F4F4F1] border border-black/12 text-sm focus:outline-none focus:border-[#6366F1] transition-colors"
+                    value={formState.message}
+                    onChange={(e) => setFormState((s) => ({ ...s, message: e.target.value }))}
+                    placeholder="Tell me about the role or project..."
+                    className="w-full px-4 py-3 rounded-xl bg-[#F4F4F1] border border-black/10 text-sm text-[#111113] focus:outline-none focus:border-[#111113] resize-none"
                   />
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="contact-email"
-                    className="block font-mono text-xs uppercase tracking-wider text-zinc-600 mb-2"
+                {errorMsg && <p className="font-mono text-xs text-red-600">{errorMsg}</p>}
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="font-mono text-[11px] text-[#5C5C66]">
+                    Replies within 24 hours
+                  </span>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="btn-roll px-7 py-3.5 rounded-full bg-[#111113] hover:bg-[#5B6BFF] text-white text-sm font-semibold disabled:opacity-60"
                   >
-                    Email Address
-                  </label>
-                  <input
-                    id="contact-email"
-                    type="email"
-                    required
-                    value={formState.email}
-                    onChange={(e) => setFormState((s) => ({ ...s, email: e.target.value }))}
-                    placeholder="you@company.com"
-                    className="w-full px-4 py-3 rounded-xl bg-[#F4F4F1] border border-black/12 text-sm focus:outline-none focus:border-[#6366F1] transition-colors"
-                  />
+                    <span className="btn-roll-mask">
+                      <span className="btn-roll-label">
+                        {submitting ? 'Sending...' : 'Send Message'}
+                      </span>
+                      <span className="btn-roll-label btn-roll-label--clone" aria-hidden="true">
+                        {submitting ? 'Sending...' : 'Send Message'}
+                      </span>
+                    </span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="py-8 text-center space-y-4">
+                <div className="w-14 h-14 mx-auto rounded-full bg-[#10B981]/15 border border-[#10B981] text-[#059669] flex items-center justify-center text-2xl font-bold">
+                  ✓
+                </div>
+                <h3 className="font-display text-3xl font-bold text-[#111113]">
+                  {confirmed.title}
+                </h3>
+                <p className="text-sm text-[#5C5C66] max-w-md mx-auto">{confirmed.detail}</p>
+                <div className="flex flex-wrap justify-center gap-3 pt-2">
+                  <a
+                    href={confirmed.mailtoHref}
+                    className="px-6 py-3 rounded-full bg-[#111113] hover:bg-[#5B6BFF] text-white text-xs font-bold transition-colors"
+                  >
+                    Open Mail App ↗
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormState({ name: '', email: '', message: '' });
+                      setConfirmed(null);
+                    }}
+                    className="px-5 py-3 rounded-full bg-[#F4F4F1] hover:bg-[#E4E4DE] text-[#111113] text-xs font-semibold cursor-pointer"
+                  >
+                    Send Another
+                  </button>
                 </div>
               </div>
-
-              <div>
-                <label
-                  htmlFor="contact-message"
-                  className="block font-mono text-xs uppercase tracking-wider text-zinc-600 mb-2"
-                >
-                  Message / Opportunity Details
-                </label>
-                <textarea
-                  id="contact-message"
-                  rows={5}
-                  required
-                  value={formState.message}
-                  onChange={(e) => setFormState((s) => ({ ...s, message: e.target.value }))}
-                  placeholder="Tell me about the role, team, or system you're building..."
-                  className="w-full px-4 py-3 rounded-xl bg-[#F4F4F1] border border-black/12 text-sm focus:outline-none focus:border-[#6366F1] transition-colors resize-y"
-                />
-              </div>
-
-              {submitStatus.note && (
-                <div
-                  className={`rounded-xl px-4 py-3 font-mono text-xs border ${
-                    submitStatus.state === 'success'
-                      ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#065F46]'
-                      : submitStatus.state === 'error'
-                      ? 'bg-red-500/10 border-red-500/30 text-red-700'
-                      : 'bg-[#6366F1]/10 border-[#6366F1]/30 text-[#3730A3]'
-                  }`}
-                >
-                  {submitStatus.note}
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <span className="font-mono text-[11px] text-zinc-500">
-                  {import.meta.env.VITE_WEB3FORMS_KEY
-                    ? 'Web3Forms Live Relay Active'
-                    : 'Local Demo Mode • Instant Verification'}
-                </span>
-
-                <button
-                  type="submit"
-                  disabled={submitStatus.state === 'submitting'}
-                  className="group inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#0B0B0E] hover:bg-[#6366F1] text-white font-mono text-xs uppercase tracking-wider font-semibold transition-colors cursor-pointer disabled:opacity-60"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{submitStatus.state === 'submitting' ? 'Sending...' : 'Send Message'}</span>
-                </button>
-              </div>
-            </form>
+            )}
           </div>
         </div>
       </div>
